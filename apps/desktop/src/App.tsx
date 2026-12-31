@@ -1,12 +1,16 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from 'react';
+import { GuidePointer } from './GuidePointer';
+import { guideReducer, initialGuide, rememberGuide } from './guideState';
+import { Home } from './Home';
 import { OverlayPreview } from './OverlayPreview';
 import { ProductionPanel } from './ProductionPanel';
-import { SetupPanel } from './SetupPanel';
+import { readPreferences, writePreferences, type Preferences } from './preferences';
+import { SettingsPanel, type SettingsSection } from './SettingsPanel';
 import { StoryPanel } from './StoryPanel';
 import { Timeline } from './Timeline';
 import {
   displayId, editShot, mapFrames, requestProject, stepHistory, timecode,
-  type Desktop, type Draft, type History, type OpenProject, type Result, type Timing,
+  type Desktop, type Draft, type History, type OpenProject, type Result, type SetupStatus, type Timing,
 } from './project';
 
 interface Validation {
@@ -15,6 +19,10 @@ interface Validation {
 }
 
 export function App({ desktop }: { desktop?: Desktop }) {
+  const [view, setView] = useState<'home' | 'editor'>('home');
+  const [guide, notifyGuide] = useReducer(guideReducer, Boolean(desktop), initialGuide);
+  const [guideTools, setGuideTools] = useState<SetupStatus[] | null>(null);
+  const [preferences, setPreferences] = useState(readPreferences);
   const [history, setHistory] = useState<History>();
   const [saved, setSaved] = useState<Draft>();
   const [name, setName] = useState('');
@@ -23,11 +31,11 @@ export function App({ desktop }: { desktop?: Desktop }) {
   const [selected, setSelected] = useState('');
   const [frame, setFrame] = useState(0);
   const [playing, setPlaying] = useState(false);
-  const [zoom, setZoom] = useState(1);
+  const [zoom, setZoom] = useState<number>(preferences.zoom);
   const [busy, setBusy] = useState('');
   const [notice, setNotice] = useState<{ text: string; error?: boolean }>();
-  const [setupOpen, setSetupOpen] = useState(false);
-  const [sampleAttempt, setSampleAttempt] = useState(0);
+  const [settings, setSettings] = useState<SettingsSection>();
+  const [replacement, setReplacement] = useState<'open' | 'sample'>();
   const [storyOpen, setStoryOpen] = useState(false);
   const [productionOpen, setProductionOpen] = useState(false);
   const [inspectorOpen, setInspectorOpen] = useState(false);
@@ -58,25 +66,14 @@ export function App({ desktop }: { desktop?: Desktop }) {
     setSelected(opened.shots[0].id);
     setFrame(0);
     setPlaying(false);
-    setZoom(1);
+    setZoom(preferences.zoom);
+    setView('editor');
+    notifyGuide({ type: 'project-opened' });
   }
 
   useEffect(() => {
-    if (!desktop) return;
-    let mounted = true;
-    setBusy('Opening sample');
-    desktop.sample().then(response => {
-      if (!mounted) return;
-      if (response.ok) install(response);
-      else {
-        if (response.code === 'missing_python') setSetupOpen(true);
-        setNotice({ text: response.message ?? 'Could not open the sample.', error: true });
-      }
-    }).catch(() => {
-      if (mounted) setNotice({ text: 'Could not connect to the desktop editor.', error: true });
-    }).finally(() => { if (mounted) setBusy(''); });
-    return () => { mounted = false; };
-  }, [desktop, sampleAttempt]);
+    if (guide?.step === 'complete') rememberGuide(true);
+  }, [guide?.step]);
 
   useEffect(() => {
     if (!desktop || !draft || validation?.draft === draft) return;
@@ -166,16 +163,68 @@ export function App({ desktop }: { desktop?: Desktop }) {
     }));
   }
 
-  async function openProject() {
+  function navigate(page: 'home' | 'editor') {
+    finishEdit();
+    setPlaying(false);
+    setView(page);
+  }
+
+  function openStoryPanel() {
+    finishEdit();
+    setPlaying(false);
+    setStoryOpen(true);
+  }
+
+  function openSettings(section: SettingsSection) {
+    finishEdit();
+    setPlaying(false);
+    setSettings(section);
+  }
+
+  function checkGuideTools() {
+    notifyGuide({ type: 'tools-opened' });
+    setGuideTools(null);
+    openSettings('tools');
+  }
+
+  function openProduction() {
+    if (!draft) return;
+    finishEdit();
+    setPlaying(false);
+    setView('editor');
+    setSettings(undefined);
+    setProductionOpen(true);
+    notifyGuide({ type: 'production-opened' });
+  }
+
+  function replayGuide() {
+    rememberGuide(false);
+    notifyGuide({ type: 'start', hasProject: !!draft });
+    if (draft) navigate('editor');
+  }
+
+  function dismissGuide() {
+    rememberGuide(true);
+    notifyGuide({ type: 'dismiss' });
+  }
+
+  function updatePreferences(next: Preferences) {
+    if (next.zoom !== preferences.zoom) setZoom(next.zoom);
+    setPreferences(next);
+    return writePreferences(next);
+  }
+
+  async function loadProject(kind: 'open' | 'sample') {
     if (!desktop || busy) return;
     finishEdit();
     setPlaying(false);
-    setBusy('Opening project');
+    setBusy(kind === 'sample' ? 'Opening market sample' : 'Opening project');
     setNotice(undefined);
     try {
-      const response = await desktop.open();
+      const response = kind === 'sample' ? await desktop.sample() : await desktop.open();
       if (response.ok) install(response);
       else if (response.code !== 'cancelled') {
+        if (response.code === 'missing_python') setSettings('tools');
         setNotice({ text: response.message ?? 'Could not open the project.', error: true });
       }
     } catch {
@@ -185,11 +234,15 @@ export function App({ desktop }: { desktop?: Desktop }) {
     }
   }
 
-  function requestOpen() {
+  function requestProjectLoad(kind: 'open' | 'sample') {
     if (!desktop || busy) return;
     setPlaying(false);
-    if (dirty) discard.current?.showModal();
-    else void openProject();
+    if (dirty) {
+      setReplacement(kind);
+      discard.current?.showModal();
+    } else {
+      void loadProject(kind);
+    }
   }
 
   async function write(exporting: boolean) {
@@ -219,17 +272,18 @@ export function App({ desktop }: { desktop?: Desktop }) {
 
   useEffect(() => {
     const shortcuts = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || event.isComposing || discard.current?.open || setupOpen || storyOpen || productionOpen || busy) return;
+      if (event.defaultPrevented || event.isComposing || discard.current?.open || settings || storyOpen || productionOpen || busy) return;
       const control = event.ctrlKey || event.metaKey;
       const key = event.key.toLowerCase();
       if (control && ['o', 's', 'z', 'y'].includes(key)) {
+        if (view === 'home' && key !== 'o') return;
         event.preventDefault();
-        if (key === 'o') requestOpen();
+        if (key === 'o') requestProjectLoad('open');
         if (key === 's') void write(false);
         if (key === 'z' || key === 'y') undoOrRedo(key === 'y' || event.shiftKey);
         return;
       }
-      if (control || event.altKey || !(event.target instanceof HTMLElement) ||
+      if (view !== 'editor' || !draft || control || event.altKey || !(event.target instanceof HTMLElement) ||
           event.target.closest('input, textarea, [contenteditable], [role=slider]')) return;
       if (event.code === 'Space' && !event.target.closest('button, a, summary')) {
         event.preventDefault();
@@ -244,25 +298,34 @@ export function App({ desktop }: { desktop?: Desktop }) {
     return () => window.removeEventListener('keydown', shortcuts);
   });
 
-  return <div className="studio">
+  return <div className={'studio is-' + view} data-subtitle-size={preferences.subtitleSize}>
     <header className="app-bar">
       <div className="brand"><span className="lotus-mark" aria-hidden="true"><i /></span>Lotus Studio</div>
+      <nav className="app-navigation" aria-label="Main navigation">
+        <button data-guide="home-tab" aria-current={view === 'home' ? 'page' : undefined} onClick={() => navigate('home')}>Home</button>
+        <button data-guide="editor-tab" aria-current={view === 'editor' ? 'page' : undefined} onClick={() => navigate('editor')}>Editor</button>
+      </nav>
+      <button data-guide="settings" className="app-settings" disabled={!desktop || !!busy}
+        onClick={() => openSettings('editor')}>Settings</button>
+    </header>
+    {view === 'home' && <Home available={!!desktop} busy={!!busy} projectTitle={draft?.title} dirty={dirty}
+      showGuideButton={!!desktop && !guide} onGuide={replayGuide}
+      onNew={openStoryPanel} onOpen={() => requestProjectLoad('open')}
+      onSample={() => requestProjectLoad('sample')} onContinue={() => navigate('editor')} />}
+    {view === 'editor' && <>
+    <div className="editor-bar">
       {draft && <div className="document-title">
         <strong>{draft.title}</strong>
         <span>{name}{dirty && <span className="unsaved"> · Unsaved</span>}</span>
       </div>}
       <div className="file-actions">
-        <button disabled={!desktop || !!busy} onClick={() => { setPlaying(false); setStoryOpen(true); }}>Story…</button>
-        <button disabled={!desktop || !!busy} onClick={requestOpen}>Open…</button>
-        <button disabled={!desktop || !draft || !!busy} onClick={() => {
-          setPlaying(false);
-          finishEdit();
-          setProductionOpen(true);
-        }}>Production…</button>
+        <button disabled={!desktop || !!busy} onClick={openStoryPanel}>Story…</button>
+        <button data-guide="editor-open" disabled={!desktop || !!busy} onClick={() => requestProjectLoad('open')}>Open…</button>
+        <button data-guide="production" disabled={!desktop || !draft || !!busy} onClick={openProduction}>Production…</button>
         <button disabled={!canWrite} onClick={() => void write(false)}>Save As…</button>
         <button className="primary" disabled={!canWrite} onClick={() => void write(true)}>Export SRT</button>
       </div>
-    </header>
+    </div>
     {draft && timing && shot && scene && selectedRange ? <>
       <main className="workspace">
         <nav className="scenes panel" aria-label="Scenes">
@@ -297,7 +360,7 @@ export function App({ desktop }: { desktop?: Desktop }) {
             <div className="transport-buttons">
               <button className="square" aria-label="Go to first frame" title="Go to first frame" onClick={() => seek(0)}>↤</button>
               <button className="square" aria-label="Previous frame" title="Previous frame" onClick={() => seek(position - 1)}>‹</button>
-              <button className="square play" aria-label={playing ? 'Pause' : 'Play'} title="Play or pause (Space)"
+              <button data-guide="preview-play" className="square play" aria-label={playing ? 'Pause' : 'Play'} title="Play or pause (Space)"
                 onClick={togglePlay}><span aria-hidden="true" className={playing ? 'pause-icon' : 'play-icon'} /></button>
               <button className="square" aria-label="Next frame" title="Next frame" onClick={() => seek(position + 1)}>›</button>
               <button className="square" aria-label="Go to last frame" title="Go to last frame" onClick={() => seek(lastFrame)}>↦</button>
@@ -333,32 +396,30 @@ export function App({ desktop }: { desktop?: Desktop }) {
       </main>
       <Timeline draft={draft} timing={timing} frame={position} selected={selected}
         zoom={zoom} seek={seek} select={select} onZoom={setZoom} />
-    </> : <main className="empty"><p>{desktop ? busy || 'Open a version 1 project to begin.'
-      : 'Launch Lotus Studio in Electron to open the editor.'}</p></main>}
+    </> : <main className="empty"><div>
+      <h1>Editor</h1>
+      <p>Open a project or start a new story to begin editing.</p>
+    </div></main>}
+    </>}
+    {(view === 'editor' || busy || notice || (draft && !result) || error) &&
     <footer className="status-bar">
-      <div className="history">
+      {view === 'editor' && <div className="history">
         <button disabled={!!busy || !history?.past.length} onClick={() => undoOrRedo(false)}>↶ <span>Undo</span></button>
         <button disabled={!!busy || !history?.future.length} onClick={() => undoOrRedo(true)}>↷ <span>Redo</span></button>
-      </div>
+      </div>}
       <div className="status-message">
         {error || notice?.error
           ? <span id="editor-error" role="alert">{error?.message ?? notice?.text}</span>
           : <span role="status">{busy || (draft && !result ? 'Checking timing…' : notice?.text)}</span>}
       </div>
-      {draft && timing && <div className="project-stats">{fps} fps <span /> {timing.frames} frames</div>}
-      {desktop && <button className="setup-button" onClick={() => {
-        setPlaying(false);
-        setSetupOpen(true);
-      }}>Setup</button>}
-    </footer>
-    {setupOpen && desktop && <SetupPanel desktop={desktop} onClose={() => setSetupOpen(false)}
-      retrySample={draft ? undefined : () => {
-        setSetupOpen(false);
-        setNotice(undefined);
-        setSampleAttempt(value => value + 1);
-      }} />}
+      {view === 'editor' && draft && timing && <div className="project-stats">{fps} fps <span /> {timing.frames} frames</div>}
+    </footer>}
+    {settings && desktop && <SettingsPanel key={settings} desktop={desktop} initialSection={settings}
+      preferences={preferences} onChange={updatePreferences} onToolsChecked={setGuideTools}
+      onClose={() => setSettings(undefined)} />}
     {productionOpen && desktop && draft && timing && <ProductionPanel desktop={desktop} draft={draft}
       selected={selected} frames={timing.frames} ready={ready} change={changeProduction}
+      defaultRenderPreset={preferences.renderPreset} onGuideEvent={notifyGuide}
       onClose={() => setProductionOpen(false)} />}
     {storyOpen && desktop && <StoryPanel desktop={desktop} current={draft} dirty={dirty}
       onClose={() => setStoryOpen(false)} onApply={opened => {
@@ -371,8 +432,13 @@ export function App({ desktop }: { desktop?: Desktop }) {
       <p>The current draft stays open if you cancel or the next project fails to load.</p>
       <div className="dialog-actions">
         <button autoFocus onClick={() => discard.current?.close()}>Keep editing</button>
-        <button onClick={() => { discard.current?.close(); void openProject(); }}>Choose another project…</button>
+        <button onClick={() => {
+          discard.current?.close();
+          if (replacement) void loadProject(replacement);
+        }}>{replacement === 'sample' ? 'Open market sample' : 'Choose another project…'}</button>
       </div>
     </dialog>
+    {guide && <GuidePointer state={guide} tools={guideTools} settingsOpen={!!settings} productionOpen={productionOpen}
+      onTools={checkGuideTools} onProduction={openProduction} onDismiss={dismissGuide} />}
   </div>;
 }

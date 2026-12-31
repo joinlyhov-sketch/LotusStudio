@@ -12,6 +12,10 @@ Electron main owns file dialogs and calls `python3 -E -s -m studio.bridge` with 
 
 The isolated preload exposes named editor, local asset, and render operations. The sandboxed renderer has a restrictive content security policy and loads built assets, local previews, and verified renders from an allowlisted local protocol. It keeps its saved snapshot separate from the draft and uses the last validated absolute frame ranges for preview. Main writes to a sibling temporary file, verifies the staged project in Python, then atomically puts it at the selected destination. Exports require a new filename. [Electron security guidance](https://www.electronjs.org/docs/latest/tutorial/security)
 
+Home opens without reading a project. Choosing the market sample or a saved file opens the Editor after validation. Home and Editor share the in-memory draft and edit history. Settings stores view and render defaults in the local app profile. The Tool setup section uses the existing desktop operations for executable detection and selection.
+
+The first-video guide reads the same tool checks and render events as the main interface. It follows the job ID returned when a render starts, advances on verification and completes on a successful MP4 save. Its dismissal is stored in the local app profile. The pointer only highlights controls. Users choose when to open, render and save.
+
 ## v2 production data
 
 Python validates both formats. The `migrate` operation validates v1 before returning a v2 draft. Repeating migration leaves v2 data equivalent. The v2 root adds `assets`, `cast`, `profiles`, `overlays`, and `music`. Shots add `design` and `voice`. Cast members share model references and clothing. The original Blender worker supplies built-in person and animal geometry and the market and courtyard sets. File assets use content-addressed relative paths, a SHA-256 digest, and creator and usage-rights records. Save As copies available assets to the project's sibling media folder. Render preparation checks every referenced asset digest again.

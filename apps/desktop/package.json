@@ -1,6 +1,6 @@
 {
   "name": "lotus-studio-desktop",
-  "version": "0.1.0",
+  "version": "0.3.0",
   "private": true,
   "description": "Local Khmer story and subtitle editor",
   "main": "main.cjs",
@@ -10,7 +10,8 @@
     "test": "node test.mjs",
     "test:native": "node test/native.mjs",
     "package:linux": "npm run build && node package-desktop.mjs linux",
-    "package:desktop": "npm run build && node package-desktop.mjs"
+    "package:desktop": "npm run build && node package-desktop.mjs",
+    "test:guide": "node test/guide.mjs"
   },
   "engines": {
     "node": ">=22.12.0"

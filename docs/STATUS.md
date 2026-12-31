@@ -1,5 +1,17 @@
 # Lotus Studio release handoff
 
+## First video guide in 0.3.0
+
+The guide appears on a fresh profile. Its pointer follows the project, editor, tool setup, and render controls. It waits for the checked tools, tracks the active render by job ID, and shows completion after a successful MP4 save. **Skip guide** hides it, and **First video guide** on Home reopens it.
+
+The 12 Python tests and 6 desktop tests passed. The first-video Electron test passed in both the development build and the Linux x64 package. It exercised skip and replay, locating a missing Blender executable, project editing, rendering, verified playback, cancelling the save dialog, and saving the MP4. The Windows, macOS, and Linux ARM64 packages were checked for the 0.3.0 manifest and guide bundle. Native tests on those targets remain pending. The [quick start](../document.md) and [platform guide](../requirements.md) link to the new packages.
+
+## Home and Settings in 0.2.0
+
+Lotus Studio starts on Home. **New story…**, **Open project…**, and **Open market sample** are separate actions. Going Home and returning to Editor preserves the active draft, edits, and playhead. The centered **Settings** panel is available from both pages. It keeps tool setup, default timeline zoom, subtitle preview size, and default render quality together. Preferences are saved in the local app profile.
+
+All 12 Python tests and 5 desktop tests passed, including a failed sample load that preserved an unsaved draft. Native Linux QA verified Home, sample opening, centered Settings, preference persistence after reload, navigation with unsaved edits, and preview and export workflows at 1280×720 and 760×720. The source run exercised a Blender render and the Linux x64 package exercised the missing-Blender fallback. All six archives contain the 0.2.0 manifest and sample artwork. Native Windows, macOS, and Linux ARM64 launches remain untested. The [quick start](../document.md) and [platform guide](../requirements.md) point to the updated packages.
+
 ## Portable desktop builds
 
 The [requirements and moving-projects guide](../requirements.md) gives the point-and-click launch steps and lists the Windows, Linux, and macOS downloads. The packages include architecture-matched Electron, Python 3.13.18 and Noto Sans Khmer. **Setup** detects Python, Blender, FFmpeg and FFprobe. Users can locate installed executables with the file picker. Tool paths are stored with the local app settings. Python uses portable job leases and local process cancellation on Windows and POSIX.

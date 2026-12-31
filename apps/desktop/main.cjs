@@ -92,6 +92,10 @@ app.whenReady().then(() => {
       const font = await readFile(path.join(root, 'assets', 'fonts', 'NotoSansKhmer-Regular.ttf')).catch(() => null);
       return font ? new Response(font, { headers: { 'Content-Type': 'font/ttf' } }) : new Response(null, { status: 404 });
     }
+    if (url.pathname === '/market-preview.webp') {
+      const image = await readFile(path.join(root, 'assets', 'samples', 'market-preview.webp')).catch(() => null);
+      return image ? new Response(image, { headers: { 'Content-Type': 'image/webp' } }) : new Response(null, { status: 404 });
+    }
     const media = /^\/media\/([0-9a-f]{64}\.(wav|mp3|ogg|flac|m4a|png|gif|mp4))$/.exec(url.pathname);
     if (media) return mediaResponse(path.join(library, 'media', media[1]), request, mediaTypes[media[2]]);
     const render = /^\/render\/([0-9a-f-]{36})\.mp4$/.exec(url.pathname);

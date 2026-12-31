@@ -57,16 +57,35 @@ const app = await electron.launch({
 try {
   const page = await app.firstWindow();
   page.setDefaultTimeout(12000);
+  const homeHeading = page.getByRole('heading', { name: 'Start a Khmer story' });
+  await homeHeading.waitFor();
+  await page.getByRole('complementary', { name: 'First video guide' }).getByRole('button', { name: 'Skip guide' }).click();
+  await page.waitForFunction(() => document.querySelector('.home-sample img')?.naturalWidth === 832);
+  await page.screenshot({ path: path.join(directory, 'home.png') });
   const total = page.getByLabel('Total duration');
-  await total.waitFor();
-  assert.equal(await total.innerText(), '6.00 s');
+  assert.equal(await total.count(), 0);
   assert.equal(await page.evaluate(() => typeof window.require), 'undefined');
 
-  await page.getByRole('button', { name: 'Setup', exact: true }).click();
-  const setup = page.getByRole('dialog', { name: 'Setup', exact: true });
-  await setup.getByText(process.env.LOTUS_PACKAGED ? 'Python 3.13.18' : /^Python 3\./).waitFor();
-  await setup.getByText(/^ffprobe version /).waitFor();
-  await setup.getByRole('button', { name: 'Close', exact: true }).click();
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  const settings = page.getByRole('dialog', { name: 'Settings', exact: true });
+  await page.screenshot({ path: path.join(directory, 'settings.png') });
+  await settings.getByLabel('Default timeline zoom').selectOption('1.5');
+  await settings.getByLabel('Subtitle preview size').selectOption('large');
+  await settings.getByRole('button', { name: 'Tool setup', exact: true }).click();
+  await settings.getByText(process.env.LOTUS_PACKAGED ? 'Python 3.13.18' : /^Python 3\./).waitFor();
+  await settings.getByText(/^ffprobe version /).waitFor();
+  await settings.getByRole('button', { name: 'Close', exact: true }).click();
+  await page.reload();
+  await homeHeading.waitFor();
+  await page.getByRole('button', { name: 'Open market sample', exact: true }).click();
+  await total.waitFor();
+  assert.equal(await total.innerText(), '6.00 s');
+  assert.equal(await page.locator('#zoom').inputValue(), '1.5');
+  assert.equal(await page.locator('.studio').getAttribute('data-subtitle-size'), 'large');
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await settings.getByRole('button', { name: 'Restore defaults' }).click();
+  await settings.getByRole('button', { name: 'Close', exact: true }).click();
+  assert.equal(await page.locator('#zoom').inputValue(), '1');
   await page.evaluate(async () => {
     const fonts = await document.fonts.load('18px "Noto Sans Khmer"', 'ខ្មែរ');
     if (!fonts.length || !fonts.every(font => font.status === 'loaded')) {
@@ -92,6 +111,10 @@ try {
   await page.waitForFunction(() => document.querySelector('[aria-label="Total duration"]').textContent === '6.00 s');
   await page.getByRole('button', { name: 'Redo' }).click();
   await page.waitForFunction(() => document.querySelector('[aria-label="Total duration"]').textContent === '7.00 s');
+  await page.getByRole('button', { name: 'Home', exact: true }).click();
+  await homeHeading.waitFor();
+  await page.getByRole('button', { name: 'Continue editing' }).click();
+  assert.equal(await total.innerText(), '7.00 s');
 
   if (process.env.LOTUS_REAL_DIALOGS) {
     const xdo = (...args) => promisify(execFile)(process.env.LOTUS_REAL_DIALOGS, args, { timeout: 5000 });
@@ -262,7 +285,7 @@ try {
   await page.screenshot({ path: path.join(directory, 'editor-760.png') });
   if (process.env.LOTUS_QA_SCREENSHOTS) {
     const { copyFile } = await import('node:fs/promises');
-    for (const filename of ['editor-1280.png', 'editor-760.png']) {
+    for (const filename of ['home.png', 'settings.png', 'editor-1280.png', 'editor-760.png']) {
       await copyFile(path.join(directory, filename), path.join(process.env.LOTUS_QA_SCREENSHOTS, filename));
     }
   }

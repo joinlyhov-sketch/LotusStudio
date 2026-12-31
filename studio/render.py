@@ -190,7 +190,7 @@ def _run(job, library, blender, preset, overrides):
         status(completed=total - len(missing), stage="rendering")
         if missing:
             if not shutil.which(blender):
-                raise ProjectError("Blender is unavailable. Open Setup to locate Blender 4.5 or newer.")
+                raise ProjectError("Blender is unavailable. Open Settings, then Tool setup, to locate Blender 4.5 or newer.")
             write_json(job / "indexes.json", sorted(missing))
 
             def frame_done(line):
@@ -232,7 +232,7 @@ def _run(job, library, blender, preset, overrides):
     except ProjectError as error:
         status(status="failed", message=str(error))
     except FileNotFoundError:
-        status(status="failed", message="A required file or video tool is unavailable. Check Setup for Blender, FFmpeg and FFprobe.")
+        status(status="failed", message="A required file or video tool is unavailable. Check Tool setup in Settings for Blender, FFmpeg and FFprobe.")
     except (OSError, subprocess.SubprocessError, ValueError) as error:
         message = ("The render directory is out of disk space." if getattr(error, "errno", None) == errno.ENOSPC
                    else "The render could not be completed. Check the input media and required tools.")

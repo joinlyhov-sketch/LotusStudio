@@ -22,7 +22,7 @@ async function callPython(request, signal, root = defaultRoot, runtime) {
     return Promise.resolve(failure('too_large', 'Project request is too large.'));
   }
   const python = runtime ? await runtime.resolve('python') : { file: 'python3', args: [] };
-  if (!python) return failure('missing_python', 'Open Setup to locate Python 3.10 or newer.');
+  if (!python) return failure('missing_python', 'Open Settings, then Tool setup, to locate Python 3.10 or newer.');
   return new Promise(resolve => {
     const child = execFile(python.file, [...python.args, '-E', '-s', '-m', 'studio.bridge'],
       { cwd: root, signal, windowsHide: true, timeout: 5000, maxBuffer: 24 * 1024 * 1024 }, (error, stdout) => {
@@ -32,7 +32,7 @@ async function callPython(request, signal, root = defaultRoot, runtime) {
           return;
         }
         const message = error.code === 'ENOENT'
-          ? 'Open Setup to locate Python 3.10 or newer.'
+          ? 'Open Settings, then Tool setup, to locate Python 3.10 or newer.'
           : 'Python validation did not finish. Try again or check the local Python setup.';
         resolve(failure('bridge_error', message));
         return;

@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import type { GuideEvent } from './guideState';
 import { assetUrl } from './OverlayPreview';
 import { displayId, isProduction, requestProject,
   type Asset, type AssetKind, type Desktop, type Draft, type Layer, type Member,
@@ -265,10 +266,11 @@ function OverlayPanel({ draft, frames, desktop, change, setMessage }: {
   </div>;
 }
 
-function RenderPanel({ desktop, draft, ready, missing, setMessage }: {
-  desktop: Desktop; draft: ProductionDraft; ready: boolean; missing: string[]; setMessage(value: string): void;
+function RenderPanel({ desktop, draft, ready, missing, defaultRenderPreset, setMessage, onGuideEvent }: {
+  desktop: Desktop; draft: ProductionDraft; ready: boolean; missing: string[];
+  defaultRenderPreset: RenderPreset; setMessage(value: string): void; onGuideEvent(event: GuideEvent): void;
 }) {
-  const [preset, setPreset] = useState<RenderPreset>('draft');
+  const [preset, setPreset] = useState<RenderPreset>(defaultRenderPreset);
   const [job, setJob] = useState<RenderJob | null>(null);
   const [pending, setPending] = useState(false);
   const active = job?.status === 'running' || job?.status === 'pending';
@@ -285,12 +287,19 @@ function RenderPanel({ desktop, draft, ready, missing, setMessage }: {
     void update();
     return () => { live = false; window.clearTimeout(timer); };
   }, [desktop]);
+  useEffect(() => {
+    if (job) onGuideEvent({ type: 'render-updated', job });
+  }, [job, onGuideEvent]);
 
-  async function perform(action: () => Promise<Result<{ id?: string; name?: string }>>) {
+  async function perform(
+    action: () => Promise<Result<{ id?: string; name?: string }>>,
+    onSuccess?: (response: { id?: string; name?: string }) => void,
+  ) {
     setMessage('');
     setPending(true);
     try {
       const response = await action();
+      if (response.ok) onSuccess?.(response);
       if (response.ok && typeof response.name === 'string') setMessage('Saved ' + response.name);
       if (response.ok && typeof response.id === 'string') {
         const state = await desktop.renderStatus(response.id);
@@ -307,10 +316,12 @@ function RenderPanel({ desktop, draft, ready, missing, setMessage }: {
   return <div className="render-pane">
     <div className="render-actions">
       <Selection<RenderPreset> label="Quality" value={preset} choices={[['draft', 'Draft · 480×270'], ['final', 'Final · 1920×1080']]} onChange={setPreset} />
-      <button className="primary" disabled={!ready || !!missing.length || active || pending}
-        onClick={() => void perform(() => desktop.startRender(requestProject(draft), preset))}>Render MP4</button>
+      <button data-guide="render-mp4" className="primary" disabled={!ready || !!missing.length || active || pending}
+        onClick={() => void perform(() => desktop.startRender(requestProject(draft), preset), response => {
+          if (response.id) onGuideEvent({ type: 'render-started', id: response.id });
+        })}>Render MP4</button>
     </div>
-    {job && <div className="render-job">
+    {job && <div className="render-job" data-guide="render-progress">
       <h3>{displayId(job.preset)} render</h3>
       <p>{displayId(job.status)} · {displayId(job.stage)}</p>
       {job.total > 0 && <label>Verified frames · {job.completed} / {job.total}
@@ -319,12 +330,15 @@ function RenderPanel({ desktop, draft, ready, missing, setMessage }: {
         <progress value={job.composited ?? 0} max={job.total} /></label>}
       {job.message && <p>{job.message}</p>}
       {active && <button disabled={pending} onClick={() => void perform(() => desktop.cancelRender(job.id))}>Pause render</button>}
-      {['cancelled', 'failed'].includes(job.status) && <button disabled={pending}
+      {['cancelled', 'failed'].includes(job.status) && <button data-guide="resume-render" disabled={pending}
         onClick={() => void perform(() => desktop.resumeRender(job.id))}>Resume render</button>}
       {job.status === 'verified' && <>
         <video controls preload="metadata" aria-label="Verified render" src={'lotus://studio/render/' + job.id + '.mp4'} />
         <div className="file-actions">
-          <button disabled={pending} onClick={() => void perform(() => desktop.saveRender(job.id, 'mp4'))}>Save MP4…</button>
+          <button data-guide="save-mp4" disabled={pending}
+            onClick={() => void perform(() => desktop.saveRender(job.id, 'mp4'), response => {
+              if (response.name) onGuideEvent({ type: 'video-saved', id: job.id, filename: response.name });
+            })}>Save MP4…</button>
           {job.audio && <button disabled={pending} onClick={() => void perform(() => desktop.saveRender(job.id, 'wav'))}>Save audio WAV…</button>}
         </div>
       </>}
@@ -332,8 +346,9 @@ function RenderPanel({ desktop, draft, ready, missing, setMessage }: {
   </div>;
 }
 
-export function ProductionPanel({ desktop, draft, selected, frames, ready, change, onClose }: {
-  desktop: Desktop; draft: Draft; selected: string; frames: number; ready: boolean; change: Change; onClose(): void;
+export function ProductionPanel({ desktop, draft, selected, frames, ready, defaultRenderPreset, change, onClose, onGuideEvent }: {
+  desktop: Desktop; draft: Draft; selected: string; frames: number; ready: boolean;
+  defaultRenderPreset: RenderPreset; change: Change; onClose(): void; onGuideEvent(event: GuideEvent): void;
 }) {
   const cover = useRef<HTMLDialogElement>(null);
   const [section, setSection] = useState<Section>('cast');
@@ -377,24 +392,29 @@ export function ProductionPanel({ desktop, draft, selected, frames, ready, chang
     }
   }
 
-  return <dialog ref={cover} className="story-dialog production-dialog" aria-labelledby="production-title"
+  return <dialog ref={cover} data-guide-area="production" className="story-dialog production-dialog" aria-labelledby="production-title"
     onKeyDown={event => event.stopPropagation()} onCancel={event => { event.preventDefault(); onClose(); }}>
     <header className="panel-head"><h2 id="production-title">Production</h2><button onClick={onClose}>Close</button></header>
     {!production ? <div className="render-pane">
       <p>Enable version 2 to add cast, voice, overlays and Blender renders. Save As keeps a separate copy of the project.</p>
-      <button className="primary" disabled={!ready || upgrading} onClick={() => void upgrade()}>Enable production</button>
+      <button data-guide="enable-production" className="primary" disabled={!ready || upgrading}
+        onClick={() => void upgrade()}>Enable production</button>
     </div> : <>
       <nav className="production-tabs" aria-label="Production tools">
         {options('cast', 'voice', 'overlays', 'render').map(([id, label]) =>
-          <button key={id} aria-pressed={section === id}
-            onClick={() => { setSection(id); setMessage(''); }}>{label}</button>)}
+          <button key={id} data-guide={id === 'render' ? 'render-tab' : undefined} aria-pressed={section === id}
+            onClick={() => {
+              setSection(id);
+              setMessage('');
+              if (id === 'render') onGuideEvent({ type: 'render-opened' });
+            }}>{label}</button>)}
       </nav>
       {missing.length > 0 && <p role="alert" className="story-review">Missing local assets: {missing.join(', ')}.</p>}
       {section === 'cast' && shot && <CastPanel {...{ draft: production, shot, desktop, change, missing, setMessage }} />}
       {section === 'voice' && shot && <VoicePanel key={shot.id} {...{ draft: production, shot, desktop, change, setMessage }} />}
       {section === 'overlays' && <OverlayPanel {...{ draft: production, frames, desktop, change, setMessage }} />}
-      {section === 'render' && <RenderPanel {...{ desktop, draft: production, ready, missing, setMessage }} />}
+      {section === 'render' && <RenderPanel {...{ desktop, draft: production, ready, missing, defaultRenderPreset, setMessage, onGuideEvent }} />}
     </>}
-    {message && <p className="story-review" role="status">{message}</p>}
+    {message && <p className="story-review" role="status" data-guide="saved-video">{message}</p>}
   </dialog>;
 }

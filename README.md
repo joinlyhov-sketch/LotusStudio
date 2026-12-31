@@ -4,7 +4,7 @@ Lotus Studio is a local desktop editor for Khmer stories. Edit and review story 
 
 ## Run the app
 
-Extract the package for your computer. On Windows, double-click **Lotus Studio.exe**. On Linux, open the **lotus-studio** launcher. Python and the Khmer font are included. Open **Setup** in the app to check the tools for MP4 production. The [requirements and moving-projects guide](requirements.md) lists platform options and installation steps. A source clone can build its own packages with the commands below.
+Extract the package for your computer. On Windows, double-click **Lotus Studio.exe**. On Linux, open the **lotus-studio** launcher. Python and the Khmer font are included. Open **Settings**, then **Tool setup**, to check the tools for MP4 production. The [requirements and moving-projects guide](requirements.md) lists platform options and installation steps. A source clone can build its own packages with the commands below.
 
 ## Run from source
 
@@ -17,7 +17,11 @@ npm run build
 npm start
 ```
 
-The market sample opens at six seconds. In the Inspector, change Arrival to 72 frames and select Stall. The playhead should read `00:00:03:00` and the project duration should read `7.00 s`. Undo and redo the edit, then use Save As, Open and Export SRT to check the saved copy.
+The app opens on Home. Choose **Open market sample** to load the six-second sample into Editor. In the Inspector, change Arrival to 72 frames and select Stall. The playhead should read `00:00:03:00` and the project duration should read `7.00 s`. Undo and redo the edit, then use Save As, Open and Export SRT to check the saved copy.
+
+The **First video guide** appears on a fresh profile and highlights each action from opening a story to saving a verified MP4. Use **Skip guide** to close it or **First video guide** on Home to start it again.
+
+Use **Home** and **Editor** to move between screens while keeping the current draft. **Settings** opens a centered panel for editor preferences and tool setup.
 
 Open **Story** to prepare an offline sample or review pasted JSON. Open **Production** and choose **Enable production** to migrate the open draft to v2. The Cast, Voice, and Overlays tabs edit the current draft. Local asset intake records the creator and license. A WAV that exceeds its shot duration gets an explicit retime action. The Render tab offers a 480×270 draft and 1920×1080 final preset. It can pause and resume validated frames and play a verified result before saving it.
 

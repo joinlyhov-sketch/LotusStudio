@@ -12,7 +12,7 @@ if [ "${1:-}" = "--doctor" ]; then
         "$ffmpeg" -hide_banner -filters 2>/dev/null | awk '$2 == "subtitles" || $2 == "drawtext" {print $2}'
         "$ffmpeg" -hide_banner -encoders 2>/dev/null | awk '$2 == "libx264" || $2 == "aac" {print $2}'
     else
-        printf '%s\n' "FFmpeg and FFprobe are needed for media and MP4. Use Setup in the app to locate them."
+        printf '%s\n' "FFmpeg and FFprobe are needed for media and MP4. Use Tool setup in Settings to locate them."
     fi
     if command -v "${LOTUS_BLENDER:-blender}" >/dev/null; then
         "${LOTUS_BLENDER:-blender}" --version | sed -n '1p'

@@ -7,7 +7,8 @@ import { Window } from 'happy-dom';
 import { act } from 'react';
 import documentsModule from '../documents.cjs';
 import { App } from '../src/App';
-import type { Desktop } from '../src/project';
+import { guideReducer } from '../src/guideState';
+import type { Desktop, RenderJob } from '../src/project';
 
 test('the editor groups edits, steps and scrubs, guards dirty navigation and blocks invalid exports', async () => {
   const dom = new Window({ url: 'http://localhost/' });
@@ -26,6 +27,7 @@ test('the editor groups edits, steps and scrubs, guards dirty navigation and blo
   const projectPath = join(directory, 'ផ្សារ កែហើយ.json');
   let openCalls = 0;
   let cancelOpen = true;
+  let sampleFails = false;
   const local = documentsModule.createDocuments(async (mode: string) => {
     if (mode === 'open') {
       openCalls += 1;
@@ -33,6 +35,10 @@ test('the editor groups edits, steps and scrubs, guards dirty navigation and blo
     }
     return projectPath;
   }) as Desktop;
+  const openSample = local.sample;
+  local.sample = () => sampleFails
+    ? Promise.resolve({ ok: false, code: 'read_error', message: 'Could not load the market sample.' })
+    : openSample();
 
   const click = (name: string, scope: ParentNode = container) => {
     const button = [...scope.querySelectorAll('button')]
@@ -60,6 +66,18 @@ test('the editor groups edits, steps and scrubs, guards dirty navigation and blo
 
   try {
     await act(async () => { root.render(<App desktop={local} />); });
+    const guide = dom.document.querySelector('[aria-label="First video guide"]')!;
+    assert.match(guide.textContent ?? '', /Choose a story/);
+    click('Skip guide', guide as unknown as ParentNode);
+    assert.equal(dom.document.querySelector('[aria-label="First video guide"]'), null);
+    assert.ok([...container.querySelectorAll('button')].find(button => button.textContent === 'First video guide'));
+    assert.equal(text('#home-title'), 'Start a Khmer story');
+    assert.equal(duration(), undefined);
+    click('Editor');
+    assert.equal(text('.empty h1'), 'Editor');
+    assert.equal(duration(), undefined);
+    click('Home');
+    click('Open market sample');
     await waitFor(() => duration() === '6.00 s');
     click('Play');
     act(() => pendingFrame?.(performance.now() + 2100));
@@ -86,6 +104,22 @@ test('the editor groups edits, steps and scrubs, guards dirty navigation and blo
     click('↷ Redo');
     await waitFor(() => duration() === '7.00 s');
 
+    click('Home');
+    click('Open market sample');
+    const discard = container.querySelector('dialog')!;
+    assert.equal(discard.open, true);
+    click('Keep editing', discard);
+    click('Continue editing');
+    assert.equal(duration(), '7.00 s');
+    click('Home');
+    sampleFails = true;
+    click('Open market sample');
+    click('Open market sample', discard);
+    await waitFor(() => text('[role=alert]') === 'Could not load the market sample.');
+    click('Continue editing');
+    assert.equal(duration(), '7.00 s');
+    assert.match(text('.unsaved') ?? '', /Unsaved/);
+
     click('Open…');
     assert.equal(container.querySelector('dialog')?.open, true);
     click('Keep editing');
@@ -99,11 +133,12 @@ test('the editor groups edits, steps and scrubs, guards dirty navigation and blo
     assert.equal(text('.unsaved'), undefined);
 
     click('Arrival', container.querySelector('.timeline')!);
-    change(input, '');
+    const reopenedInput = container.querySelector<HTMLInputElement>('#frames')!;
+    change(reopenedInput, '');
     assert.equal(exportButton().disabled, true);
     await waitFor(() => (text('[role=alert]') ?? '').includes('whole number'));
-    assert.equal(input.value, '');
-    assert.equal(input.getAttribute('aria-invalid'), 'true');
+    assert.equal(reopenedInput.value, '');
+    assert.equal(reopenedInput.getAttribute('aria-invalid'), 'true');
     assert.equal(duration(), '7.00 s');
     const close = new dom.Event('beforeunload', { cancelable: true });
     dom.dispatchEvent(close);
@@ -120,4 +155,24 @@ test('the editor groups edits, steps and scrubs, guards dirty navigation and blo
     await dom.happyDOM.close();
     await rm(directory, { recursive: true, force: true });
   }
+});
+
+test('the first video guide follows only its own verified job and a successful MP4 save', () => {
+  const job: RenderJob = { id: 'guided-job', status: 'running', stage: 'rendering', completed: 0, total: 10, preset: 'draft' };
+  const project = guideReducer(null, { type: 'start', hasProject: false });
+  const edit = guideReducer(project, { type: 'project-opened' });
+  assert.equal(edit?.step, 'editor');
+  const tools = guideReducer(edit, { type: 'tools-opened' });
+  const production = guideReducer(tools, { type: 'production-opened' });
+  const render = guideReducer(production, { type: 'render-opened' });
+  assert.equal(render?.step, 'render');
+  const progress = guideReducer(render, { type: 'render-started', id: job.id });
+  assert.equal(guideReducer(progress, { type: 'render-updated', job: { ...job, id: 'earlier-job', status: 'verified' } }), progress);
+  const failed = guideReducer(progress, { type: 'render-updated', job: { ...job, status: 'failed' } });
+  assert.deepEqual(failed, { step: 'progress', id: job.id, status: 'failed' });
+  assert.equal(guideReducer(failed, { type: 'video-saved', id: job.id, filename: 'bad.mp4' }), failed);
+  const verified = guideReducer(failed, { type: 'render-updated', job: { ...job, status: 'verified' } });
+  assert.equal(verified?.step, 'save');
+  assert.deepEqual(guideReducer(verified, { type: 'video-saved', id: job.id, filename: 'story.mp4' }),
+    { step: 'complete', filename: 'story.mp4' });
 });

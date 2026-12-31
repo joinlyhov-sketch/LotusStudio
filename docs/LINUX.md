@@ -1,6 +1,6 @@
 # Lotus Studio on Linux
 
-Extract the archive into a folder you own and open the `lotus-studio` launcher. The package includes Electron, Python, the Khmer font, and two sample stories. Blender 4.5 LTS, FFmpeg with libass, drawtext and libx264, and FFprobe are needed for MP4 production. Open **Setup** to check the tools and locate installed copies. On TUXEDO OS, the `ffmpeg` package typically provides both FFmpeg and FFprobe.
+Extract the archive into a folder you own and open the `lotus-studio` launcher. The package includes Electron, Python, the Khmer font, and two sample stories. Blender 4.5 LTS, FFmpeg with libass, drawtext and libx264, and FFprobe are needed for MP4 production. Open **Settings**, then **Tool setup**, to check the tools and locate installed copies. On TUXEDO OS, the `ffmpeg` package typically provides both FFmpeg and FFprobe.
 
 Story editing and SRT export are available offline. For a terminal check of tools on PATH, run `./LotusStudio/lotus-studio --doctor`.
 

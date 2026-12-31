@@ -104,13 +104,14 @@ for (const file of ['index.html', 'editor.js', 'editor.css']) {
   await copyFile(path.join(desktop, 'dist', file), path.join(application, 'dist', file));
 }
 await writeFile(path.join(application, 'package.json'), JSON.stringify({
-  name: 'lotus-studio-desktop', productName: 'Lotus Studio', version: '0.1.0', main: 'main.cjs',
+  name: 'lotus-studio-desktop', productName: 'Lotus Studio', version: require('./package.json').version, main: 'main.cjs',
 }));
 await cp(path.join(root, 'studio'), path.join(workspace, 'studio'), {
   recursive: true, filter: source => path.basename(source) !== '__pycache__',
 });
 await cp(path.join(root, 'examples'), path.join(workspace, 'examples'), { recursive: true });
 await cp(path.join(root, 'assets', 'fonts'), path.join(workspace, 'assets', 'fonts'), { recursive: true });
+await cp(path.join(root, 'assets', 'samples'), path.join(workspace, 'assets', 'samples'), { recursive: true });
 await copyFile(path.join(root, 'workers', 'blender', 'render.py'), path.join(workspace, 'workers', 'blender', 'render.py'));
 await copyFile(path.join(root, 'requirements.md'), path.join(release, 'requirements.md'));
 await mkdir(path.join(release, 'docs'));
@@ -121,7 +122,7 @@ const launch = platform === 'win32' ? 'Lotus Studio.exe'
 await writeFile(path.join(release, 'START HERE.txt'), [
   'Lotus Studio', '', 'Extract the entire archive before opening the app.',
   'Open ' + launch + ' in the extracted LotusStudio folder.',
-  'Python and the Khmer font are included. Open Setup in the app for Blender and FFmpeg.',
+  'Python and the Khmer font are included. Open Settings and choose Tool setup for Blender and FFmpeg.',
   'When moving a story to another PC, copy the project JSON and its media folder together.',
   'See requirements.md for platform details and download links.', '',
 ].join('\n'), 'utf8');

@@ -78,10 +78,10 @@ function createJobs({ root, library, chooseExport, validate, runtime }) {
       if (!python) {
         await writeJson(path.join(folder, 'status.json'), {
           status: 'failed', stage: 'preparing', completed: 0, total: 0,
-          message: 'Open Setup to locate Python 3.10 or newer.',
+          message: 'Open Settings, then Tool setup, to locate Python 3.10 or newer.',
         });
         active = '';
-        return fail('missing_python', 'Open Setup to locate Python 3.10 or newer.');
+        return fail('missing_python', 'Open Settings, then Tool setup, to locate Python 3.10 or newer.');
       }
       const child = spawn(python.file, [...python.args, '-E', '-s', '-m', 'studio.render', folder, library,
         '--preset', preset, '--blender', blender?.file ?? 'blender'],
@@ -180,7 +180,7 @@ function createJobs({ root, library, chooseExport, validate, runtime }) {
 
 async function assetIntake(root, library, source, details, runtime) {
   const [python, env] = await Promise.all([runtime.resolve('python'), runtime.mediaEnvironment()]);
-  if (!python) return fail('missing_python', 'Open Setup to locate Python 3.10 or newer.');
+  if (!python) return fail('missing_python', 'Open Settings, then Tool setup, to locate Python 3.10 or newer.');
   return new Promise(resolve => {
     const child = execFile(python.file, [...python.args, '-E', '-s', '-m', 'studio.assets_cli'],
       { cwd: root, env, timeout: 180000, maxBuffer: 1024 * 1024, windowsHide: true }, (error, stdout) => {

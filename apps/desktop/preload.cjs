@@ -1,0 +1,25 @@
+const { contextBridge, ipcRenderer } = require('electron');
+
+contextBridge.exposeInMainWorld('lotus', {
+  checkSetup: () => ipcRenderer.invoke('lotus:checkSetup'),
+  locateTool: tool => ipcRenderer.invoke('lotus:locateTool', tool),
+  openToolDownload: tool => ipcRenderer.invoke('lotus:openToolDownload', tool),
+  importStory: source => ipcRenderer.invoke('lotus:importStory', source),
+  draftStory: (template, seconds) => ipcRenderer.invoke('lotus:draftStory', template, seconds),
+  cancelStory: () => ipcRenderer.invoke('lotus:cancelStory'),
+  migrate: project => ipcRenderer.invoke('lotus:migrate', project),
+  assetAvailability: project => ipcRenderer.invoke('lotus:assetAvailability', project),
+  importAsset: details => ipcRenderer.invoke('lotus:importAsset', details),
+  measureVoice: (project, shot) => ipcRenderer.invoke('lotus:measureVoice', project, shot),
+  startRender: (project, preset) => ipcRenderer.invoke('lotus:startRender', project, preset),
+  latestRender: () => ipcRenderer.invoke('lotus:latestRender'),
+  renderStatus: id => ipcRenderer.invoke('lotus:renderStatus', id),
+  cancelRender: id => ipcRenderer.invoke('lotus:cancelRender', id),
+  resumeRender: id => ipcRenderer.invoke('lotus:resumeRender', id),
+  saveRender: (id, format) => ipcRenderer.invoke('lotus:saveRender', id, format),
+  sample: () => ipcRenderer.invoke('lotus:sample'),
+  open: () => ipcRenderer.invoke('lotus:open'),
+  validate: project => ipcRenderer.invoke('lotus:validate', project),
+  saveAs: project => ipcRenderer.invoke('lotus:saveAs', project),
+  exportSrt: project => ipcRenderer.invoke('lotus:exportSrt', project),
+});

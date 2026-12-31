@@ -1,0 +1,28 @@
+build/
+__pycache__/
+.venv/
+node_modules/
+dist/
+.env*
+*.blend1
+*.sqlite*
+
+# Local projects, media, and exports
+media/
+/projects/
+/exports/
+/renders/
+
+# Local credentials and machine settings
+/.aws/
+/.codex/
+.npmrc
+*.pem
+*.key
+*.p12
+*.pfx
+
+# OS files and logs
+.DS_Store
+Thumbs.db
+*.log

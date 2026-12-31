@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "title": "កន្ត្រកដែលបាត់",
+  "fps": 24,
+  "scenes": [
+    {
+      "id": "market",
+      "shots": [
+        {"id": "discovery", "frames": 48, "camera": "wide", "text": "ដារ៉ាឃើញកន្ត្រកមួយនៅក្បែរតូប។"},
+        {"id": "search", "frames": 48, "camera": "medium", "text": "គាត់សួររកម្ចាស់កន្ត្រក។"}
+      ]
+    },
+    {
+      "id": "reunion",
+      "shots": [
+        {"id": "thanks", "frames": 48, "camera": "close", "text": "លោកយាយទទួលកន្ត្រកវិញ ហើយញញឹម។"}
+      ]
+    }
+  ]
+}

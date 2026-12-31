@@ -1,0 +1,12 @@
+{
+  "version": 1, "title": "ផ្សារពេលព្រឹក", "fps": 24,
+  "scenes": [
+    {"id":"market","shots":[
+      {"id":"arrival","frames":48,"camera":"wide","text":"សួស្តី អ្នកទាំងអស់គ្នា។"},
+      {"id":"stall","frames":60,"camera":"close","text":"ខ្ញុំចង់ទិញស្វាយ។"}
+    ]},
+    {"id":"home","shots":[
+      {"id":"return","frames":36,"camera":"wide","text":"សុខាញញឹម។"}
+    ]}
+  ]
+}

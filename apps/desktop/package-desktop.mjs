@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { createReadStream, createWriteStream } from 'node:fs';
-import { chmod, cp, copyFile, mkdir, mkdtemp, rename, unlink, writeFile } from 'node:fs/promises';
+import { chmod, cp, copyFile, mkdir, mkdtemp, readFile, rename, unlink, writeFile } from 'node:fs/promises';
 import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
 import path from 'node:path';
@@ -100,7 +100,7 @@ await run('tar', ['-xzf', pythonArchive, '--strip-components', '1', '-C', python
 for (const file of ['main.cjs', 'preload.cjs', 'documents.cjs', 'library.cjs', 'jobs.cjs', 'runtime.cjs']) {
   await copyFile(path.join(desktop, file), path.join(application, file));
 }
-for (const file of ['index.html', 'editor.js', 'editor.css']) {
+for (const file of ['index.html', 'editor.js', 'editor.css', 'portrait-worker.js']) {
   await copyFile(path.join(desktop, 'dist', file), path.join(application, 'dist', file));
 }
 await writeFile(path.join(application, 'package.json'), JSON.stringify({
@@ -113,9 +113,18 @@ await cp(path.join(root, 'examples'), path.join(workspace, 'examples'), { recurs
 await cp(path.join(root, 'assets', 'fonts'), path.join(workspace, 'assets', 'fonts'), { recursive: true });
 await cp(path.join(root, 'assets', 'samples'), path.join(workspace, 'assets', 'samples'), { recursive: true });
 await copyFile(path.join(root, 'workers', 'blender', 'render.py'), path.join(workspace, 'workers', 'blender', 'render.py'));
-await copyFile(path.join(root, 'requirements.md'), path.join(release, 'requirements.md'));
+// Local build paths and source-only documents don't travel with the archive.
+const requirements = await readFile(path.join(root, 'requirements.md'), 'utf8');
+await writeFile(path.join(release, 'requirements.md'), requirements.split('## Build from source')[0]
+  .replace(/\[([^\]]+)\]\(build\/releases\/[^)]+\)/g, '$1')
+  .replace(/The table links to packages generated in this workspace\..*\n/, '\n'));
 await mkdir(path.join(release, 'docs'));
+for (const file of ['LICENSE', 'NOTICE.md']) {
+  await copyFile(path.join(root, 'assets', 'models', 'blazeface', file), path.join(release, 'docs', file));
+}
 await copyFile(path.join(root, 'docs', 'LINUX.md'), path.join(release, 'docs', 'LINUX.md'));
+
+await copyFile(path.join(root, 'docs', 'CARTOON_VIDEO.md'), path.join(release, 'docs', 'CARTOON_VIDEO.md'));
 
 const launch = platform === 'win32' ? 'Lotus Studio.exe'
   : platform === 'darwin' ? 'Lotus Studio.app' : 'lotus-studio';
@@ -124,6 +133,7 @@ await writeFile(path.join(release, 'START HERE.txt'), [
   'Open ' + launch + ' in the extracted LotusStudio folder.',
   'Python and the Khmer font are included. Open Settings and choose Tool setup for Blender and FFmpeg.',
   'When moving a story to another PC, copy the project JSON and its media folder together.',
+  'Choose New story, Golden village, then story and video skills. See docs/CARTOON_VIDEO.md for actor pictures.',
   'See requirements.md for platform details and download links.', '',
 ].join('\n'), 'utf8');
 

@@ -6,7 +6,7 @@ import wave
 from .media import wav_frames
 from .project import ProjectError, read_project, srt, validate_project
 from .production import asset_file, migrate
-from .stories import fixture_story
+from .stories import fixture_story, prompt_story, shot_preview
 
 MAX_REQUEST_BYTES = 8 * 1024 * 1024
 MAX_PROJECT_BYTES = 4 * 1024 * 1024
@@ -23,12 +23,21 @@ def respond(request):
         project = read_project(request["source"])
         return {"ok": True, "project": project, **validate_project(project)}
 
-    if op == "story" and set(request) == {"op", "template", "seconds"}:
-        project = fixture_story(request["template"], request["seconds"])
+    if op == "story" and set(request) in ({"op", "template", "seconds"}, {"op", "template", "seconds", "script"},
+                                          {"op", "template", "seconds", "script", "brief"}):
+        cues = {}
+        if "brief" in request:
+            project, cues = prompt_story(request["template"], request["seconds"], request["script"], request["brief"])
+        else:
+            project = fixture_story(request["template"], request["seconds"], request.get("script", ""))
         timing = validate_project(project)
         if timing["frames"] != project["fps"] * request["seconds"]:
             raise ProjectError("The story duration did not match the requested length.")
-        return {"ok": True, "project": project, **timing}
+        return {"ok": True, "project": project, "cues": cues, **timing}
+
+    if op == "isolateShot" and set(request) == {"op", "project", "shot"} and isinstance(request["shot"], str):
+        project, preview = shot_preview(request["project"], request["shot"])
+        return {"ok": True, "project": project, "preview": preview, **validate_project(project)}
 
     if op == "migrate" and set(request) == {"op", "project"}:
         project = migrate(request["project"])

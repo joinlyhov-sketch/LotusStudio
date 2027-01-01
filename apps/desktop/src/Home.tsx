@@ -18,7 +18,7 @@ export function Home({ available, busy, projectTitle, dirty, showGuideButton, on
         <h1 id="home-title">Start a Khmer story</h1>
         <p>Build a story scene by scene, then edit captions and timing in the editor.</p>
         <div className="home-actions">
-          <button className="primary" disabled={!available || busy} onClick={onNew}>New story…</button>
+          <button data-guide="new-story" className="primary" disabled={!available || busy} onClick={onNew}>New story…</button>
           <button disabled={!available || busy} onClick={onOpen}>Open project…</button>
           {showGuideButton && <button disabled={busy} onClick={onGuide}>First video guide</button>}
         </div>

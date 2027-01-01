@@ -67,7 +67,7 @@ test('the editor groups edits, steps and scrubs, guards dirty navigation and blo
   try {
     await act(async () => { root.render(<App desktop={local} />); });
     const guide = dom.document.querySelector('[aria-label="First video guide"]')!;
-    assert.match(guide.textContent ?? '', /Choose a story/);
+    assert.match(guide.textContent ?? '', /Create a story/);
     click('Skip guide', guide as unknown as ParentNode);
     assert.equal(dom.document.querySelector('[aria-label="First video guide"]'), null);
     assert.ok([...container.querySelectorAll('button')].find(button => button.textContent === 'First video guide'));
@@ -160,7 +160,12 @@ test('the editor groups edits, steps and scrubs, guards dirty navigation and blo
 test('the first video guide follows only its own verified job and a successful MP4 save', () => {
   const job: RenderJob = { id: 'guided-job', status: 'running', stage: 'rendering', completed: 0, total: 10, preset: 'draft' };
   const project = guideReducer(null, { type: 'start', hasProject: false });
-  const edit = guideReducer(project, { type: 'project-opened' });
+  const preparing = guideReducer(project, { type: 'story-opened' });
+  assert.deepEqual(preparing, { step: 'story-prepare' });
+  const reviewing = guideReducer(preparing, { type: 'story-prepared' });
+  assert.deepEqual(reviewing, { step: 'story-review' });
+  assert.deepEqual(guideReducer(reviewing, { type: 'story-closed' }), project);
+  const edit = guideReducer(reviewing, { type: 'project-opened' });
   assert.equal(edit?.step, 'editor');
   const tools = guideReducer(edit, { type: 'tools-opened' });
   const production = guideReducer(tools, { type: 'production-opened' });

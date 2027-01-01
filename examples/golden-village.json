@@ -1,0 +1,330 @@
+{
+  "version": 2,
+  "title": "ស្រមោលពេលល្ងាច",
+  "fps": 30,
+  "scenes": [
+    {
+      "id": "golden-village",
+      "shots": [
+        {
+          "id": "dialogue-1",
+          "frames": 90,
+          "camera": "wide",
+          "text": "មើល! មានអ្នកដើរតាមយើង។",
+          "design": {
+            "cast": [
+              "dara",
+              "sophea"
+            ],
+            "environment": "golden-village",
+            "lighting": "dusk",
+            "movement": "track",
+            "action": "talk",
+            "expression": "happy",
+            "speaker": "dara",
+            "props": [],
+            "focus": "group",
+            "staging": [
+              {
+                "id": "dara",
+                "x": -1.04,
+                "depth": -0.15,
+                "scale": 1,
+                "facing": 6,
+                "pose": "stand",
+                "action": "point",
+                "expression": "surprised"
+              },
+              {
+                "id": "sophea",
+                "x": 1.04,
+                "depth": -0.15,
+                "scale": 1,
+                "facing": -6,
+                "pose": "stand",
+                "action": "wave",
+                "expression": "neutral"
+              }
+            ]
+          },
+          "voice": null
+        },
+        {
+          "id": "dialogue-2",
+          "frames": 90,
+          "camera": "medium",
+          "text": "នៅឯណា? ខ្ញុំមិនឃើញទេ។",
+          "design": {
+            "cast": [
+              "dara",
+              "sophea"
+            ],
+            "environment": "golden-village",
+            "lighting": "dusk",
+            "movement": "push",
+            "action": "talk",
+            "expression": "happy",
+            "speaker": "sophea",
+            "props": [],
+            "focus": "group",
+            "staging": [
+              {
+                "id": "dara",
+                "x": -1.04,
+                "depth": -0.15,
+                "scale": 1,
+                "facing": 6,
+                "pose": "stand",
+                "action": "idle",
+                "expression": "happy"
+              },
+              {
+                "id": "sophea",
+                "x": 1.04,
+                "depth": -0.15,
+                "scale": 1,
+                "facing": -6,
+                "pose": "stand",
+                "action": "talk",
+                "expression": "surprised"
+              }
+            ]
+          },
+          "voice": null
+        },
+        {
+          "id": "dialogue-3",
+          "frames": 90,
+          "camera": "close",
+          "text": "នៅលើផ្លូវនោះ! ខ្ញុំឈប់ គេក៏ឈប់។",
+          "design": {
+            "cast": [
+              "dara",
+              "sophea"
+            ],
+            "environment": "golden-village",
+            "lighting": "dusk",
+            "movement": "static",
+            "action": "talk",
+            "expression": "surprised",
+            "speaker": "dara",
+            "props": [],
+            "focus": "speaker",
+            "staging": [
+              {
+                "id": "dara",
+                "x": -1.04,
+                "depth": -0.15,
+                "scale": 1,
+                "facing": 6,
+                "pose": "stand",
+                "action": "talk",
+                "expression": "surprised"
+              },
+              {
+                "id": "sophea",
+                "x": 1.04,
+                "depth": -0.15,
+                "scale": 1,
+                "facing": -6,
+                "pose": "stand",
+                "action": "idle",
+                "expression": "surprised"
+              }
+            ]
+          },
+          "voice": null
+        },
+        {
+          "id": "dialogue-4",
+          "frames": 90,
+          "camera": "medium",
+          "text": "សាកលើកដៃមើល!",
+          "design": {
+            "cast": [
+              "dara",
+              "sophea"
+            ],
+            "environment": "golden-village",
+            "lighting": "dusk",
+            "movement": "push",
+            "action": "talk",
+            "expression": "happy",
+            "speaker": "sophea",
+            "props": [],
+            "focus": "group",
+            "staging": [
+              {
+                "id": "dara",
+                "x": -1.04,
+                "depth": -0.15,
+                "scale": 1,
+                "facing": 6,
+                "pose": "stand",
+                "action": "point",
+                "expression": "surprised"
+              },
+              {
+                "id": "sophea",
+                "x": 1.04,
+                "depth": -0.15,
+                "scale": 1,
+                "facing": -6,
+                "pose": "stand",
+                "action": "wave",
+                "expression": "happy"
+              }
+            ]
+          },
+          "voice": null
+        },
+        {
+          "id": "dialogue-5",
+          "frames": 90,
+          "camera": "close",
+          "text": "អូ! នោះជាស្រមោលខ្ញុំសោះ។",
+          "design": {
+            "cast": [
+              "dara",
+              "sophea"
+            ],
+            "environment": "golden-village",
+            "lighting": "dusk",
+            "movement": "static",
+            "action": "talk",
+            "expression": "happy",
+            "speaker": "dara",
+            "props": [],
+            "focus": "speaker",
+            "staging": [
+              {
+                "id": "dara",
+                "x": -1.04,
+                "depth": -0.15,
+                "scale": 1,
+                "facing": 6,
+                "pose": "stand",
+                "action": "talk",
+                "expression": "happy"
+              },
+              {
+                "id": "sophea",
+                "x": 1.04,
+                "depth": -0.15,
+                "scale": 1,
+                "facing": -6,
+                "pose": "stand",
+                "action": "idle",
+                "expression": "neutral"
+              }
+            ]
+          },
+          "voice": null
+        },
+        {
+          "id": "dialogue-6",
+          "frames": 90,
+          "camera": "wide",
+          "text": "តោះ ទៅផ្ទះមុនព្រះអាទិត្យលិច!",
+          "design": {
+            "cast": [
+              "dara",
+              "sophea"
+            ],
+            "environment": "golden-village",
+            "lighting": "dusk",
+            "movement": "push",
+            "action": "talk",
+            "expression": "angry",
+            "speaker": "sophea",
+            "props": [],
+            "focus": "group",
+            "staging": [
+              {
+                "id": "dara",
+                "x": -1.04,
+                "depth": -0.15,
+                "scale": 1,
+                "facing": 6,
+                "pose": "stand",
+                "action": "wave",
+                "expression": "surprised"
+              },
+              {
+                "id": "sophea",
+                "x": 1.04,
+                "depth": -0.15,
+                "scale": 1,
+                "facing": -6,
+                "pose": "stand",
+                "action": "wave",
+                "expression": "happy"
+              }
+            ]
+          },
+          "voice": null
+        }
+      ]
+    }
+  ],
+  "assets": [
+    {
+      "id": "person",
+      "kind": "model",
+      "path": "builtin/person",
+      "creator": "Lotus Studio",
+      "license": "Original Lotus Studio artwork",
+      "use": "project",
+      "sha256": ""
+    },
+    {
+      "id": "animal",
+      "kind": "model",
+      "path": "builtin/animal",
+      "creator": "Lotus Studio",
+      "license": "Original Lotus Studio artwork",
+      "use": "project",
+      "sha256": ""
+    },
+    {
+      "id": "cartoon",
+      "kind": "model",
+      "path": "builtin/cartoon",
+      "creator": "Lotus Studio",
+      "license": "Original Lotus Studio artwork",
+      "use": "project",
+      "sha256": ""
+    }
+  ],
+  "cast": [
+    {
+      "id": "dara",
+      "name": "ដារ៉ា",
+      "kind": "person",
+      "model": "cartoon",
+      "clothing": "teal",
+      "appearance": {
+        "face": "oval",
+        "hair": "side",
+        "facialHair": "none",
+        "pattern": "dots"
+      }
+    },
+    {
+      "id": "sophea",
+      "name": "សុភា",
+      "kind": "person",
+      "model": "cartoon",
+      "clothing": "plum",
+      "appearance": {
+        "face": "round",
+        "hair": "bob",
+        "facialHair": "none",
+        "pattern": "flowers"
+      }
+    }
+  ],
+  "profiles": [],
+  "overlays": [],
+  "music": null
+}

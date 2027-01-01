@@ -1,0 +1,338 @@
+{
+  "version": 2,
+  "title": "អ្នកណាភ្លេចកាបូប?",
+  "fps": 30,
+  "scenes": [
+    {
+      "id": "neon-market",
+      "shots": [
+        {
+          "id": "dialogue-1",
+          "frames": 90,
+          "camera": "wide",
+          "text": "យប់នេះខ្ញុំប៉ាវមី!",
+          "design": {
+            "cast": [
+              "dara",
+              "sophea"
+            ],
+            "environment": "neon-market",
+            "lighting": "dusk",
+            "movement": "push",
+            "action": "talk",
+            "expression": "happy",
+            "speaker": "dara",
+            "props": [],
+            "focus": "group",
+            "staging": [
+              {
+                "id": "dara",
+                "x": -0.82,
+                "depth": -0.15,
+                "scale": 1,
+                "facing": 6,
+                "pose": "stand",
+                "action": "talk",
+                "expression": "happy"
+              },
+              {
+                "id": "sophea",
+                "x": 0.82,
+                "depth": -0.15,
+                "scale": 1,
+                "facing": -6,
+                "pose": "stand",
+                "action": "wave",
+                "expression": "neutral"
+              }
+            ]
+          },
+          "voice": null
+        },
+        {
+          "id": "dialogue-2",
+          "frames": 90,
+          "camera": "medium",
+          "text": "ល្អណាស់! យកពីរចាន។",
+          "design": {
+            "cast": [
+              "dara",
+              "sophea"
+            ],
+            "environment": "neon-market",
+            "lighting": "dusk",
+            "movement": "static",
+            "action": "talk",
+            "expression": "happy",
+            "speaker": "sophea",
+            "props": [
+              "table"
+            ],
+            "focus": "group",
+            "staging": [
+              {
+                "id": "dara",
+                "x": -0.82,
+                "depth": -0.15,
+                "scale": 1,
+                "facing": 6,
+                "pose": "stand",
+                "action": "idle",
+                "expression": "happy"
+              },
+              {
+                "id": "sophea",
+                "x": 0.82,
+                "depth": -0.15,
+                "scale": 1,
+                "facing": -6,
+                "pose": "stand",
+                "action": "talk",
+                "expression": "happy"
+              }
+            ]
+          },
+          "voice": null
+        },
+        {
+          "id": "dialogue-3",
+          "frames": 90,
+          "camera": "close",
+          "text": "អូ៎! កាបូបខ្ញុំនៅផ្ទះ។",
+          "design": {
+            "cast": [
+              "dara",
+              "sophea"
+            ],
+            "environment": "neon-market",
+            "lighting": "dusk",
+            "movement": "static",
+            "action": "talk",
+            "expression": "surprised",
+            "speaker": "dara",
+            "props": [
+              "table"
+            ],
+            "focus": "speaker",
+            "staging": [
+              {
+                "id": "dara",
+                "x": -0.82,
+                "depth": -0.15,
+                "scale": 1,
+                "facing": 6,
+                "pose": "stand",
+                "action": "talk",
+                "expression": "surprised"
+              },
+              {
+                "id": "sophea",
+                "x": 0.82,
+                "depth": -0.15,
+                "scale": 1,
+                "facing": -6,
+                "pose": "stand",
+                "action": "idle",
+                "expression": "surprised"
+              }
+            ]
+          },
+          "voice": null
+        },
+        {
+          "id": "dialogue-4",
+          "frames": 90,
+          "camera": "medium",
+          "text": "អត់អីទេ ខ្ញុំមានលុយ។",
+          "design": {
+            "cast": [
+              "dara",
+              "sophea"
+            ],
+            "environment": "neon-market",
+            "lighting": "dusk",
+            "movement": "track",
+            "action": "talk",
+            "expression": "happy",
+            "speaker": "sophea",
+            "props": [
+              "table"
+            ],
+            "focus": "group",
+            "staging": [
+              {
+                "id": "dara",
+                "x": -0.82,
+                "depth": -0.15,
+                "scale": 1,
+                "facing": 6,
+                "pose": "stand",
+                "action": "point",
+                "expression": "surprised"
+              },
+              {
+                "id": "sophea",
+                "x": 0.82,
+                "depth": -0.15,
+                "scale": 1,
+                "facing": -6,
+                "pose": "stand",
+                "action": "talk",
+                "expression": "happy"
+              }
+            ]
+          },
+          "voice": null
+        },
+        {
+          "id": "dialogue-5",
+          "frames": 90,
+          "camera": "close",
+          "text": "មែនឬ? អរគុណសុភា!",
+          "design": {
+            "cast": [
+              "dara",
+              "sophea"
+            ],
+            "environment": "neon-market",
+            "lighting": "dusk",
+            "movement": "push",
+            "action": "talk",
+            "expression": "happy",
+            "speaker": "dara",
+            "props": [
+              "table"
+            ],
+            "focus": "speaker",
+            "staging": [
+              {
+                "id": "dara",
+                "x": -0.82,
+                "depth": -0.15,
+                "scale": 1,
+                "facing": 6,
+                "pose": "stand",
+                "action": "talk",
+                "expression": "happy"
+              },
+              {
+                "id": "sophea",
+                "x": 0.82,
+                "depth": -0.15,
+                "scale": 1,
+                "facing": -6,
+                "pose": "stand",
+                "action": "idle",
+                "expression": "neutral"
+              }
+            ]
+          },
+          "voice": null
+        },
+        {
+          "id": "dialogue-6",
+          "frames": 90,
+          "camera": "wide",
+          "text": "ល្មមតែជិះកង់បីទៅយកកាបូប!",
+          "design": {
+            "cast": [
+              "dara",
+              "sophea"
+            ],
+            "environment": "neon-market",
+            "lighting": "dusk",
+            "movement": "static",
+            "action": "talk",
+            "expression": "angry",
+            "speaker": "sophea",
+            "props": [],
+            "focus": "group",
+            "staging": [
+              {
+                "id": "dara",
+                "x": -0.82,
+                "depth": -0.15,
+                "scale": 1,
+                "facing": 6,
+                "pose": "stand",
+                "action": "wave",
+                "expression": "surprised"
+              },
+              {
+                "id": "sophea",
+                "x": 0.82,
+                "depth": -0.15,
+                "scale": 1,
+                "facing": -6,
+                "pose": "stand",
+                "action": "talk",
+                "expression": "angry"
+              }
+            ]
+          },
+          "voice": null
+        }
+      ]
+    }
+  ],
+  "assets": [
+    {
+      "id": "person",
+      "kind": "model",
+      "path": "builtin/person",
+      "creator": "Lotus Studio",
+      "license": "Original Lotus Studio artwork",
+      "use": "project",
+      "sha256": ""
+    },
+    {
+      "id": "animal",
+      "kind": "model",
+      "path": "builtin/animal",
+      "creator": "Lotus Studio",
+      "license": "Original Lotus Studio artwork",
+      "use": "project",
+      "sha256": ""
+    },
+    {
+      "id": "cartoon",
+      "kind": "model",
+      "path": "builtin/cartoon",
+      "creator": "Lotus Studio",
+      "license": "Original Lotus Studio artwork",
+      "use": "project",
+      "sha256": ""
+    }
+  ],
+  "cast": [
+    {
+      "id": "dara",
+      "name": "ដារ៉ា",
+      "kind": "person",
+      "model": "cartoon",
+      "clothing": "teal",
+      "appearance": {
+        "face": "oval",
+        "hair": "side",
+        "facialHair": "none",
+        "pattern": "dots"
+      }
+    },
+    {
+      "id": "sophea",
+      "name": "សុភា",
+      "kind": "person",
+      "model": "cartoon",
+      "clothing": "ochre",
+      "appearance": {
+        "face": "round",
+        "hair": "crop",
+        "facialHair": "moustache",
+        "pattern": "flowers"
+      }
+    }
+  ],
+  "profiles": [],
+  "overlays": [],
+  "music": null
+}

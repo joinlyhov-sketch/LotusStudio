@@ -1,5 +1,6 @@
+import { renderChoices } from './project';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import type { Desktop, SetupStatus, SetupTool } from './project';
+import type { Desktop, SetupStatus, SetupTool, RenderPreset } from './project';
 import { defaultPreferences, subtitleSizes, zoomChoices, type Preferences } from './preferences';
 
 export type SettingsSection = 'editor' | 'tools';
@@ -131,9 +132,8 @@ export function SettingsPanel({ desktop, initialSection, preferences, onChange, 
         <div className="preference-row">
           <label htmlFor="preference-render">Default render quality</label>
           <select id="preference-render" value={preferences.renderPreset}
-            onChange={event => update({ renderPreset: event.target.value === 'final' ? 'final' : 'draft' })}>
-            <option value="draft">Draft · 480×270</option>
-            <option value="final">Final · 1920×1080</option>
+            onChange={event => update({ renderPreset: event.target.value as RenderPreset })}>
+            {renderChoices.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
           </select>
         </div>
         {!stored && <p role="alert">Preferences apply for this session. Local storage is unavailable.</p>}

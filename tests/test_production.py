@@ -10,7 +10,7 @@ from studio.media import intake, wav_frames
 from studio.processes import job_lease
 from studio.production import migrate, used_assets
 from studio.project import ProjectError, validate_project
-from studio.render import run, write_json
+from studio.render import run, write_json, voice_envelope
 from studio.stories import fixture_story
 
 
@@ -22,7 +22,7 @@ class ProductionTests(unittest.TestCase):
     def test_migration_and_shared_cast(self):
         self.assertEqual(self.original["version"], 1)
         self.assertEqual(migrate(self.project), self.project)
-        self.assertEqual(len(self.project["assets"]), 2)
+        self.assertEqual(len(self.project["assets"]), 3)
         self.project["cast"][0]["clothing"] = "ochre"
         by_id = {member["id"]: member for member in self.project["cast"]}
         for scene in self.project["scenes"]:
@@ -84,3 +84,28 @@ class ProductionTests(unittest.TestCase):
                 self.assertTrue(acquired)
                 self.assertEqual(subprocess.run(probe, timeout=5).returncode, 0)
             self.assertEqual(subprocess.run(probe, timeout=5).returncode, 1)
+
+
+class CartoonTests(unittest.TestCase):
+    def test_dialogue_template_and_invalid_speaker(self):
+        project = fixture_story("cartoon-conversation", 7)
+        self.assertEqual(validate_project(project)["frames"], 168)
+        self.assertEqual(migrate(project), project)
+        shot = project["scenes"][0]["shots"][0]
+        shot["design"]["speaker"] = "absent"
+        with self.assertRaisesRegex(ProjectError, "speaker present"):
+            validate_project(project)
+        shot["design"]["speaker"] = None
+        shot["design"]["expression"] = "unsupported"
+        with self.assertRaisesRegex(ProjectError, "expression"):
+            validate_project(project)
+
+    def test_voice_energy_stops_at_silence_and_end(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "voice.wav"
+            with wave.open(str(path), "wb") as output:
+                output.setparams((1, 2, 48000, 0, "NONE", "not compressed"))
+                output.writeframes((10000).to_bytes(2, "little", signed=True) * 2000 + bytes(4000))
+            levels = voice_envelope(path, 24, 3)
+            self.assertGreater(levels[0], .5)
+            self.assertEqual(levels[1:], [0, 0])

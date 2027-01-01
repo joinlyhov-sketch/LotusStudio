@@ -1,8 +1,9 @@
+import { ActorPhoto } from './ActorPhoto';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { GuideEvent } from './guideState';
 import { assetUrl } from './OverlayPreview';
-import { displayId, isProduction, requestProject,
-  type Asset, type AssetKind, type Desktop, type Draft, type Layer, type Member,
+import { renderChoices, displayId, isProduction, requestProject,
+  type ActorDirection, type Asset, type AssetKind, type Desktop, type Draft, type Layer, type Member,
   type ProductionDraft, type RenderJob, type RenderPreset, type Result, type Shot,
 } from './project';
 
@@ -25,6 +26,19 @@ function replaceShot(draft: ProductionDraft, shotId: string, patch: Partial<Shot
   return { ...draft, scenes: draft.scenes.map(scene => ({
     ...scene, shots: scene.shots.map(shot => shot.id === shotId ? { ...shot, ...patch } : shot),
   })) };
+}
+
+function actorDirection(draft: ProductionDraft, shot: Shot<string>, id: string): ActorDirection {
+  const design = shot.design!;
+  const index = design.cast.indexOf(id);
+  const toon = draft.cast.some(item => design.cast.includes(item.id) && item.model === 'cartoon');
+  const spacing = Math.min(toon ? 1.2 : .63, 6 / Math.max(1, design.cast.length - 1));
+  return design.staging?.find(actor => actor.id === id) ?? {
+    id, x: (index - (design.cast.length - 1) / 2) * spacing, depth: -.35 - index * .05, scale: 1, facing: 0,
+    pose: design.action === 'sit' ? 'sit' : 'stand',
+    action: design.action === 'turn' || design.action === 'sit' ? 'idle' : design.action,
+    expression: design.expression ?? 'neutral',
+  };
 }
 
 function nextId(prefix: string) {
@@ -73,14 +87,39 @@ function CastPanel({ draft, shot, desktop, change, missing, setMessage }: {
   setMessage(value: string): void;
 }) {
   const design = shot.design!;
-  const [person, setPerson] = useState(draft.cast[0]?.id ?? '');
+  const [person, setPerson] = useState(design.speaker ?? design.cast[0] ?? draft.cast[0]?.id ?? '');
   const member = draft.cast.find(item => item.id === person);
   const models = draft.assets.filter(asset => asset.kind === 'model');
   function editMember(patch: Partial<Member>) {
     change({ ...draft, cast: draft.cast.map(item => item.id === person ? { ...item, ...patch } : item) });
   }
   function editDesign(patch: Partial<typeof design>) {
-    change(replaceShot(draft, shot.id, { design: { ...design, ...patch } }));
+    const next = { ...design, ...patch };
+    if (patch.cast) {
+      if (next.staging) next.staging = next.staging.filter(actor => next.cast.includes(actor.id));
+      if (next.speaker && !next.cast.includes(next.speaker)) next.speaker = null;
+      if (!next.cast.length) next.focus = 'group';
+    }
+    const previousSpeaker = design.speaker ?? design.cast[0];
+    const speaker = next.speaker ?? next.cast[0];
+    if (speaker && speaker !== previousSpeaker) {
+      // Transfer the speaking cue without erasing a separately directed gesture.
+      next.staging = next.staging?.map(actor => {
+        if (actor.id === speaker && actor.action === 'idle') return { ...actor, action: 'talk' };
+        if (actor.id === previousSpeaker && actor.action === 'talk') return { ...actor, action: 'idle' };
+        return actor;
+      });
+      setPerson(speaker);
+    }
+    change(replaceShot(draft, shot.id, { design: next }));
+  }
+  const acting = design.cast.includes(person) ? actorDirection(draft, shot, person) : undefined;
+  function editActor(patch: Partial<ActorDirection>) {
+    if (!acting) return;
+    const next = { ...acting, ...patch };
+    if (patch.action === 'walk') next.pose = 'stand';
+    if (patch.pose === 'sit' && next.action === 'walk') next.action = 'idle';
+    editDesign({ staging: [...(design.staging ?? []).filter(actor => actor.id !== person), next] });
   }
   function addMember() {
     const id = nextId('cast');
@@ -93,34 +132,77 @@ function CastPanel({ draft, shot, desktop, change, missing, setMessage }: {
       <button onClick={addMember} disabled={draft.cast.length >= 40}>Add cast member</button>
       {member && <>
         <Selection label="Cast member" value={person} choices={draft.cast.map(item => [item.id, item.name])} onChange={setPerson} />
+        {member.kind === 'person' && models.some(model => model.id === 'cartoon') &&
+          <ActorPhoto key={member.id} member={member} onChange={editMember} />}
         <label>Name<input value={member.name} maxLength={120} onChange={event => editMember({ name: event.target.value })} /></label>
         <Selection label="Type" value={member.kind} choices={options('person', 'animal')}
-          onChange={kind => editMember({ kind, model: kind })} />
-        <Selection label="Clothing" value={member.clothing} choices={options('teal', 'ochre', 'indigo', 'plum')}
-          onChange={clothing => editMember({ clothing })} />
+          onChange={kind => editMember({ kind, model: kind, portrait: undefined })} />
+        {!member.portrait && <Selection label="Clothing" value={member.clothing} choices={options('teal', 'ochre', 'indigo', 'plum')}
+          onChange={clothing => editMember({ clothing })} />}
         <Selection label="Model" value={member.model} choices={models.map(asset =>
           [asset.id, (asset.path.startsWith('builtin/') ? displayId(asset.id) : asset.creator) + (missing.includes(asset.id) ? ' (missing)' : '')])}
-          onChange={model => editMember({ model })} />
+          onChange={model => editMember({ model, portrait: undefined })} />
       </>}
+      {member?.model === 'cartoon' && <fieldset><legend>Character appearance</legend>
+        {(['face', 'hair', 'facialHair', 'pattern'] as const).map(field => {
+          const look = member.appearance ?? { face: 'round', hair: 'side', facialHair: 'none', pattern: 'dots' };
+          const choices = { face: ['round', 'oval'], hair: ['side', 'crop', 'bob', 'bun'], facialHair: ['none', 'moustache'], pattern: ['plain', 'dots', 'flowers'] };
+          return <label key={field}>{field === 'facialHair' ? 'Facial hair' : displayId(field)}<select value={look[field]}
+            onChange={event => editMember({ appearance: { ...look, [field]: event.target.value } })}>
+            {choices[field].map(value => <option key={value}>{value}</option>)}
+          </select></label>;
+        })}
+      </fieldset>}
+      {acting && <fieldset><legend>Selected character in this shot</legend>
+        <p>{design.staging?.some(actor => actor.id === person)
+          ? 'This character has individual directions.' : 'Using shot defaults.'}</p>
+        <Selection label="Actor action" value={acting.action} choices={options('idle', 'talk', 'wave', 'point', 'walk')} onChange={action => editActor({ action })} />
+        <Selection label="Actor expression" value={acting.expression} choices={options('neutral', 'happy', 'surprised', 'angry')} onChange={expression => editActor({ expression })} />
+        <Selection label="Actor pose" value={acting.pose} choices={options('stand', 'sit')} onChange={pose => editActor({ pose })} />
+        {([{ key: 'x', label: 'Stage position', min: -3, max: 3, step: .05 },
+          { key: 'depth', label: 'Stage depth', min: -1, max: 2, step: .05 },
+          { key: 'scale', label: 'Actor size', min: .5, max: 1.5, step: .05 },
+          { key: 'facing', label: 'Facing angle', min: -45, max: 45, step: 5 }] as const).map(field =>
+          <label key={field.key}>{field.label} · {Number(acting[field.key].toFixed(2))}<input type="range" min={field.min} max={field.max} step={field.step} value={acting[field.key]}
+            onChange={event => editActor({ [field.key]: Number(event.target.value) })} /></label>)}
+        <button disabled={!design.staging?.some(actor => actor.id === person)}
+          onClick={() => editDesign({ staging: (design.staging ?? []).filter(actor => actor.id !== person) })}>Use shot defaults</button>
+      </fieldset>}
       <AssetPicker desktop={desktop} draft={draft} kind="model" setMessage={setMessage}
         onImport={asset => {
           const next = retainAsset(draft, asset);
-          if (member) next.cast = next.cast.map(item => item.id === person ? { ...item, model: asset.id } : item);
+          if (member) next.cast = next.cast.map(item => item.id === person ? { ...item, model: asset.id, portrait: undefined } : item);
           change(next);
         }} />
     </section>
     <section>
       <h3>{displayId(shot.id)}</h3>
-      <Selection label="Environment" value={design.environment} choices={options('market', 'courtyard')}
+      <Selection label="Environment" value={design.environment} choices={options('market', 'courtyard', 'street-cafe', 'lantern-lake', 'neon-market', 'golden-village')}
         onChange={environment => editDesign({ environment })} />
       <Selection label="Lighting" value={design.lighting} choices={options('morning', 'dusk')}
         onChange={lighting => editDesign({ lighting })} />
       <Selection label="Camera" value={shot.camera} choices={options('wide', 'medium', 'close')}
         onChange={camera => change(replaceShot(draft, shot.id, { camera }))} />
-      <Selection label="Camera movement" value={design.movement} choices={options('static', 'track')}
+      <Selection label="Camera focus" value={design.focus ?? 'group'} choices={design.cast.length ? options('group', 'speaker') : options('group')}
+        onChange={focus => editDesign({ focus })} />
+      <fieldset><legend>Scene props</legend>
+        {(['table', 'phone'] as const).map(prop => <label key={prop} className="check-row">
+          <input type="checkbox" checked={design.props?.includes(prop) ?? false}
+            onChange={event => editDesign({ props: event.target.checked ? [...(design.props ?? []), prop] : (design.props ?? []).filter(value => value !== prop) })} />{displayId(prop)}
+        </label>)}
+      </fieldset>
+      <Selection label="Camera movement" value={design.movement} choices={options('static', 'track', 'push')}
         onChange={movement => editDesign({ movement })} />
-      <Selection label="Action" value={design.action} choices={options('idle', 'walk', 'turn')}
+      <fieldset><legend>Shot defaults</legend>
+      <p>These apply to characters without individual directions.</p>
+      <Selection label="Action" value={design.action} choices={options('idle', 'walk', 'turn', 'talk', 'wave', 'sit')}
         onChange={action => editDesign({ action })} />
+      <Selection label="Expression" value={design.expression ?? 'neutral'} choices={options('neutral', 'happy', 'surprised', 'angry')}
+        onChange={expression => editDesign({ expression })} />
+      </fieldset>
+      <Selection label="Speaking character" value={design.speaker ?? ''} choices={[["", "First character"], ...draft.cast.filter(item => design.cast.includes(item.id)).map(item => [item.id, item.name] as [string, string])]}
+        onChange={speaker => editDesign({ speaker: speaker || null })} />
+      <p>Choose Talk for the speaker to animate the mouth. Import a WAV in Voice to follow its volume.</p>
       <fieldset><legend>Cast in shot</legend>
         {draft.cast.map(item => <label className="check-row" key={item.id}>
           <input type="checkbox" checked={design.cast.includes(item.id)}
@@ -266,11 +348,15 @@ function OverlayPanel({ draft, frames, desktop, change, setMessage }: {
   </div>;
 }
 
-function RenderPanel({ desktop, draft, ready, missing, defaultRenderPreset, setMessage, onGuideEvent }: {
-  desktop: Desktop; draft: ProductionDraft; ready: boolean; missing: string[];
+function RenderPanel({ desktop, draft, selected, ready, missing, defaultRenderPreset, setMessage, onGuideEvent }: {
+  desktop: Desktop; draft: ProductionDraft; selected: string; ready: boolean; missing: string[];
   defaultRenderPreset: RenderPreset; setMessage(value: string): void; onGuideEvent(event: GuideEvent): void;
 }) {
-  const [preset, setPreset] = useState<RenderPreset>(defaultRenderPreset);
+  const [preset, setPreset] = useState<RenderPreset>(() =>
+    defaultRenderPreset === 'draft' && draft.scenes[0].shots[0].design?.environment === 'neon-market'
+      ? 'portrait-draft' : defaultRenderPreset);
+  const previewPreset = preset === 'portrait-letterbox' ? preset
+    : preset.startsWith('portrait') ? 'portrait-draft' : 'draft';
   const [job, setJob] = useState<RenderJob | null>(null);
   const [pending, setPending] = useState(false);
   const active = job?.status === 'running' || job?.status === 'pending';
@@ -315,14 +401,20 @@ function RenderPanel({ desktop, draft, ready, missing, defaultRenderPreset, setM
 
   return <div className="render-pane">
     <div className="render-actions">
-      <Selection<RenderPreset> label="Quality" value={preset} choices={[['draft', 'Draft · 480×270'], ['final', 'Final · 1920×1080']]} onChange={setPreset} />
+      <Selection<RenderPreset> label="Quality" value={preset} choices={renderChoices} onChange={setPreset} />
       <button data-guide="render-mp4" className="primary" disabled={!ready || !!missing.length || active || pending}
         onClick={() => void perform(() => desktop.startRender(requestProject(draft), preset), response => {
           if (response.id) onGuideEvent({ type: 'render-started', id: response.id });
         })}>Render MP4</button>
     </div>
+    <button disabled={!ready || !selected || active || pending}
+      onClick={() => void perform(() => desktop.previewShot(requestProject(draft), selected, previewPreset))}>
+      Preview selected shot
+    </button>
+    <p>{displayId(selected)} · {previewPreset === 'portrait-letterbox' ? 'Centered scene' : displayId(previewPreset)}.
+      Includes the caption, voice, active overlays and music for this shot.</p>
     {job && <div className="render-job" data-guide="render-progress">
-      <h3>{displayId(job.preset)} render</h3>
+      <h3>{job.title ?? displayId(job.preset) + " render"}</h3>
       <p>{displayId(job.status)} · {displayId(job.stage)}</p>
       {job.total > 0 && <label>Verified frames · {job.completed} / {job.total}
         <progress value={job.completed} max={job.total} /></label>}
@@ -413,7 +505,7 @@ export function ProductionPanel({ desktop, draft, selected, frames, ready, defau
       {section === 'cast' && shot && <CastPanel {...{ draft: production, shot, desktop, change, missing, setMessage }} />}
       {section === 'voice' && shot && <VoicePanel key={shot.id} {...{ draft: production, shot, desktop, change, setMessage }} />}
       {section === 'overlays' && <OverlayPanel {...{ draft: production, frames, desktop, change, setMessage }} />}
-      {section === 'render' && <RenderPanel {...{ desktop, draft: production, ready, missing, defaultRenderPreset, setMessage, onGuideEvent }} />}
+      {section === 'render' && <RenderPanel {...{ desktop, draft: production, selected, ready, missing, defaultRenderPreset, setMessage, onGuideEvent }} />}
     </>}
     {message && <p className="story-review" role="status" data-guide="saved-video">{message}</p>}
   </dialog>;

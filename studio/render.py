@@ -9,16 +9,20 @@ import struct
 import subprocess
 import sys
 import zlib
+import wave
+import math
 
 from .composite import command
 from .media import file_hash, load_obj, local_input, probe, wav_frames
-from .production import asset_file, used_assets, migrate
+from .production import asset_file, fields, integer, migrate, require, used_assets
 from .processes import job_lease, media_tool, stop_child
 from .project import ProjectError, read_project, validate_project
 
 ROOT = Path(__file__).resolve().parent.parent
 WORKER = ROOT / "workers" / "blender" / "render.py"
-PRESETS = {"draft": (480, 270, 3), "final": (1920, 1080, 16)}
+PRESETS = {"hd": (1280, 720, 4), "portrait-hd": (720, 1280, 4),
+           "draft": (480, 270, 3), "final": (1920, 1080, 16), "portrait-draft": (270, 480, 3),
+           "portrait": (1080, 1920, 16), "portrait-letterbox": (720, 406, 8)}
 
 
 class Cancelled(Exception):
@@ -89,7 +93,49 @@ def extract_audio(job):
     os.replace(job / "staged-audio.wav", job / "audio.wav")
 
 
-def prepare(job, library, project, size):
+def voice_envelope(path, fps, frames):
+    """Frame-aligned energy for mouth opening; zero for silence and after the take."""
+    result = []
+    with wave.open(str(path), "rb") as source:
+        rate, channels, width = source.getframerate(), source.getnchannels(), source.getsampwidth()
+        for frame in range(frames):
+            count = (frame + 1) * rate // fps - frame * rate // fps
+            data = source.readframes(count)
+            values = [int.from_bytes(data[i:i+width], "little", signed=width != 1) - (128 if width == 1 else 0)
+                      for i in range(0, len(data), width * channels * 8)]
+            energy = math.sqrt(sum(value * value for value in values) / max(1, len(values))) / (2 ** (width * 8 - 1))
+            result.append(round(min(1, max(0, (energy - .008) * 8)), 4))
+    return result
+
+
+def preview_timing(job, project, total):
+    path = job / "preview.json"
+    if not path.exists():
+        return None
+    preview = read_project(path.read_text(encoding="utf-8"))
+    fields(preview, "start ranges", "Shot preview")
+    offset, ranges = preview["start"], preview["ranges"]
+    limit = project["fps"] * 3600
+    message = "The shot preview timing is invalid. Start a new preview."
+    require(len(project["scenes"]) == 1 and len(project["scenes"][0]["shots"]) == 1
+            and integer(offset, 0, limit - total) and isinstance(ranges, dict)
+            and set(ranges) == {layer["id"] for layer in project["overlays"]}, message)
+    for layer in project["overlays"]:
+        bounds = ranges[layer["id"]]
+        require(isinstance(bounds, list) and len(bounds) == 2, message)
+        start, end = bounds
+        require(integer(start, 0, limit) and integer(end, 1, limit)
+                and max(0, start - offset) == layer["start"]
+                and min(total, end - offset) == layer["end"], message)
+    return preview
+
+
+def backdrops(project):
+    environments = {shot["design"]["environment"] for scene in project["scenes"] for shot in scene["shots"]}
+    return environments.intersection({"neon-market", "lantern-lake"})
+
+
+def prepare(job, library, project, size, preview=None):
     timing = validate_project(project)
     args_path = job / "snapshot.json"
     files = {}
@@ -112,9 +158,17 @@ def prepare(job, library, project, size):
         voice = shot["voice"]
         if voice and wav_frames(job / files[voice["asset"]], project["fps"]) > row["end"] - row["start"]:
             raise ProjectError(f"Retime the voice for {row['id']} before rendering.")
-        shots.append({"start": row["start"], "end": row["end"], "camera": shot["camera"], "design": shot["design"]})
+        shots.append({"start": row["start"], "end": row["end"], "camera": shot["camera"], "design": shot["design"],
+                      "mouth": voice_envelope(job / files[voice["asset"]], project["fps"], row["end"] - row["start"]) if voice else None})
     snapshot = {"project": project, "size": size, "cast": {member["id"]: member for member in project["cast"]},
                 "models": models, "shots": shots, "assets": files, "workerHash": file_hash(WORKER)}
+    for name in backdrops(project):
+        path = job / "backdrops" / (name + ".png")
+        path.parent.mkdir(exist_ok=True)
+        shutil.copyfile(ROOT / "assets" / "samples" / path.name, path)
+        snapshot.setdefault("backdrops", {})[name] = file_hash(path)
+    if preview:
+        snapshot["preview"] = preview
     write_json(args_path, snapshot)
     return snapshot
 
@@ -158,30 +212,36 @@ def _run(job, library, blender, preset, overrides):
     status()
     try:
         project = migrate(read_project((job / "project.json").read_text(encoding="utf-8")))
-        total = validate_project(project)["frames"]
+        timing = validate_project(project)
+        total = timing["frames"]
+        preview = preview_timing(job, project, total)
         size = overrides or PRESETS[preset]
         status(status="running", total=total)
         check_cancel(job)
         existing = (job / "snapshot.json").exists()
         if existing:
             snapshot = read_project((job / "snapshot.json").read_text(encoding="utf-8"))
-            if (snapshot["project"] != project or snapshot["size"] != list(size)
+            if (snapshot["project"] != project or snapshot["size"] != list(size) or snapshot.get("preview") != preview
                     or snapshot["workerHash"] != file_hash(WORKER)):
                 raise ProjectError("The render snapshot or worker changed. Start a new job.")
+            for name in backdrops(project):
+                path = job / "backdrops" / (name + ".png")
+                if not path.is_file() or file_hash(path) != snapshot.get("backdrops", {}).get(name):
+                    raise ProjectError("The cached scenery changed. Start a new job.")
             for asset in used_assets(project):
                 if file_hash(job / snapshot["assets"][asset["id"]]) != asset["sha256"]:
                     raise ProjectError("A cached asset changed. Start a new job.")
         else:
-            snapshot = prepare(job, library, project, size)
-        timing = validate_project(project)
+            snapshot = prepare(job, library, project, size, preview)
         output = job / "frames"
         output.mkdir(exist_ok=True)
         frame_size = size[:2]
+        output_size = (720, 1280) if preset == "portrait-letterbox" else frame_size
         if (job / "output.mp4").is_file():
             audio = bool(project["music"] or any(
                 shot["voice"] for scene in project["scenes"] for shot in scene["shots"]
             ))
-            verify_video(job / "output.mp4", total, project["fps"], frame_size, audio)
+            verify_video(job / "output.mp4", total, project["fps"], output_size, audio)
             if audio and not (job / "audio.wav").exists():
                 extract_audio(job)
             status(status="verified", stage="finished", completed=total, audio=audio)
@@ -208,7 +268,7 @@ def _run(job, library, blender, preset, overrides):
             if missing:
                 raise ProjectError("Blender did not finish all readable frames.")
         status(stage="compositing", composited=0)
-        args, audio = command(project, timing, snapshot["assets"], job, frame_size, preset)
+        args, audio = command(project, timing, snapshot["assets"], job, frame_size, preset, preview)
         def composite_done(line):
             name, _, value = line.partition("=")
             if name == "frame" and value.strip().isdecimal():
@@ -219,7 +279,7 @@ def _run(job, library, blender, preset, overrides):
         execute(args, job, composite_done)
         status(stage="verifying")
         check_cancel(job)
-        verify_video(job / "staged.mp4", total, project["fps"], frame_size, audio)
+        verify_video(job / "staged.mp4", total, project["fps"], output_size, audio)
         check_cancel(job)
         os.link(job / "staged.mp4", job / "output.mp4")
         (job / "staged.mp4").unlink()

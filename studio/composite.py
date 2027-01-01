@@ -36,11 +36,12 @@ def font_file(job):
     shutil.copyfile(path, fonts / "khmer.ttf")
 
 
-def command(project, timing, assets, job, size, preset):
+def command(project, timing, assets, job, size, preset, preview=None):
     width, height = size
     fps = project["fps"]
     samples_per_frame = 48000 // fps
     total = timing["frames"]
+    offset = preview["start"] if preview else 0
     duration = total / fps
     font_file(job)
     job.joinpath("captions.srt").write_text(
@@ -56,10 +57,17 @@ def command(project, timing, assets, job, size, preset):
             continue
         tag = f"v{order}"
         first, last = layer["start"], layer["end"] - 1
+        # Visibility is local to the clip. Motion and media stay on the
+        # original timeline, including layers already active at the cut.
+        source = layer
+        if preview:
+            start, end = preview["ranges"][layer["id"]]
+            source = {**layer, "start": start, "end": end}
+        clock = f"n+{offset}" if offset else "n"
         if layer["kind"] == "text":
             name = f"text-{order}.txt"
             job.joinpath(name).write_text(layer["value"], encoding="utf-8")
-            x, y = position(layer, "n", width, height, "tw", "th")
+            x, y = position(source, clock, width, height, "tw", "th")
             font_size = max(8, round(height * layer["scale"] * .25))
             filters.append(
                 f"[{previous}]drawtext=fontfile=fonts/khmer.ttf:textfile={name}:expansion=none:"
@@ -72,16 +80,28 @@ def command(project, timing, assets, job, size, preset):
                 args += ["-stream_loop", "-1"]
             file = assets[layer["value"]]
             args += local_input(file) + ["-i", file]
-            x, y = position(layer, "n", width, height, "w", "h")
+            # Framesync can delay a secondary input. Use the output timestamp
+            # for both movement and the exclusive cut, independent of buffering.
+            tick = f"round(t*{fps})"
+            x, y = position(source, f"{tick}+{offset}", width, height, "w", "h")
             overlay_width = max(2, round(width * layer["scale"]))
-            filters.append(f"[{index}:v]fps={fps},scale={overlay_width}:-1,format=rgba,"
-                           f"colorchannelmixer=aa={layer['opacity']},setpts=PTS-STARTPTS+{first}/{fps}/TB[overlay{order}]")
+            elapsed = max(0, offset - source["start"])
+            trim = f"trim=start_frame={elapsed}," if elapsed and layer["kind"] != "image" else ""
+            filters.append(f"[{index}:v]fps={fps},{trim}scale={overlay_width}:-1,format=rgba,"
+                           f"colorchannelmixer=aa={layer['opacity']},setpts=PTS-STARTPTS+{first}[overlay{order}]")
             filters.append(f"[{previous}][overlay{order}]overlay=x='{x}':y='{y}':format=rgb:"
-                           f"enable='between(n,{first},{last})'[{tag}]")
+                           f"enable='between({tick},{first},{last})'[{tag}]")
             index += 1
         previous = tag
-    subtitles = "subtitles=captions.srt:fontsdir=fonts:force_style='FontName=Noto Sans Khmer,FontSize=19,Alignment=2,MarginV=28'"
-    filters.append(f"[{previous}]{subtitles},format=yuv420p[video]")
+    cartoon = any(member["model"] == "cartoon" for member in project["cast"])
+    style = "FontSize=26,MarginV=14" if cartoon and width > height else "FontSize=19,MarginV=28"
+    subtitles = f"subtitles=captions.srt:fontsdir=fonts:force_style='FontName=Noto Sans Khmer,Alignment=2,{style}'"
+    padding = ",pad=720:1280:0:(oh-ih)/2:black" if preset == "portrait-letterbox" else ""
+    # libass sees integer milliseconds. Sample inside each frame so rounding
+    # 50/30 s to 1667 ms cannot hold the previous line for a frame at a cut.
+    # Restore the exact frame timestamp before encoding. Exported SRT is unchanged.
+    filters.append(f"[{previous}]settb=1/{2*fps},setpts=PTS+1,{subtitles},"
+                   f"setpts=PTS-1,settb=1/{fps}{padding},format=yuv420p[video]")
     tracks = []
     shots_by_id = {shot["id"]: shot for scene in project["scenes"] for shot in scene["shots"]}
     for row in timing["shots"]:
@@ -103,7 +123,8 @@ def command(project, timing, assets, job, size, preset):
         file = assets[music["asset"]]
         args += ["-stream_loop", "-1"] + local_input(file) + ["-i", file]
         filters.append(f"[{index}:a]aresample=48000,aformat=channel_layouts=stereo,"
-                       f"atrim=end_sample={total * samples_per_frame},volume={music['volume']}[music]")
+                       f"atrim=start_sample={offset * samples_per_frame}:end_sample={(offset + total) * samples_per_frame},"
+                       f"asetpts=PTS-STARTPTS,volume={music['volume']}[music]")
         tracks.append("music")
     args += ["-filter_complex", ";".join(
         filters + (["".join(f"[{name}]" for name in tracks) +

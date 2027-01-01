@@ -1,0 +1,174 @@
+{
+  "version": 2,
+  "title": "មិត្តនៅផ្សារ",
+  "fps": 24,
+  "scenes": [
+    {
+      "id": "market-conversation",
+      "shots": [
+        {
+          "id": "dialogue-1",
+          "frames": 72,
+          "camera": "wide",
+          "text": "សួស្តី! ថ្ងៃនេះយើងទៅទិញអ្វី?",
+          "design": {
+            "cast": [
+              "dara",
+              "sophea"
+            ],
+            "environment": "market",
+            "lighting": "morning",
+            "movement": "static",
+            "action": "talk",
+            "expression": "happy",
+            "speaker": "dara"
+          },
+          "voice": null
+        },
+        {
+          "id": "dialogue-2",
+          "frames": 72,
+          "camera": "medium",
+          "text": "យើងត្រូវការផ្លែឈើសម្រាប់គ្រួសារ។",
+          "design": {
+            "cast": [
+              "dara",
+              "sophea"
+            ],
+            "environment": "market",
+            "lighting": "morning",
+            "movement": "push",
+            "action": "talk",
+            "expression": "neutral",
+            "speaker": "sophea"
+          },
+          "voice": null
+        },
+        {
+          "id": "dialogue-3",
+          "frames": 72,
+          "camera": "close",
+          "text": "មើល! ស្វាយនៅតូបនោះស្រស់ណាស់។",
+          "design": {
+            "cast": [
+              "dara",
+              "sophea"
+            ],
+            "environment": "market",
+            "lighting": "morning",
+            "movement": "static",
+            "action": "talk",
+            "expression": "happy",
+            "speaker": "dara"
+          },
+          "voice": null
+        },
+        {
+          "id": "dialogue-4",
+          "frames": 72,
+          "camera": "wide",
+          "text": "តែយើងភ្លេចយកកន្ត្រកមកហើយ!",
+          "design": {
+            "cast": [
+              "dara",
+              "sophea"
+            ],
+            "environment": "market",
+            "lighting": "morning",
+            "movement": "push",
+            "action": "talk",
+            "expression": "surprised",
+            "speaker": "sophea"
+          },
+          "voice": null
+        },
+        {
+          "id": "dialogue-5",
+          "frames": 72,
+          "camera": "medium",
+          "text": "កុំបារម្ភ ខ្ញុំមានថង់ក្រណាត់មួយ។",
+          "design": {
+            "cast": [
+              "dara",
+              "sophea"
+            ],
+            "environment": "market",
+            "lighting": "morning",
+            "movement": "static",
+            "action": "talk",
+            "expression": "happy",
+            "speaker": "dara"
+          },
+          "voice": null
+        },
+        {
+          "id": "dialogue-6",
+          "frames": 72,
+          "camera": "close",
+          "text": "ល្អណាស់! តោះយើងទៅទិញជាមួយគ្នា។",
+          "design": {
+            "cast": [
+              "dara",
+              "sophea"
+            ],
+            "environment": "market",
+            "lighting": "morning",
+            "movement": "push",
+            "action": "talk",
+            "expression": "happy",
+            "speaker": "sophea"
+          },
+          "voice": null
+        }
+      ]
+    }
+  ],
+  "assets": [
+    {
+      "id": "person",
+      "kind": "model",
+      "path": "builtin/person",
+      "creator": "Lotus Studio",
+      "license": "Original Lotus Studio artwork",
+      "use": "project",
+      "sha256": ""
+    },
+    {
+      "id": "animal",
+      "kind": "model",
+      "path": "builtin/animal",
+      "creator": "Lotus Studio",
+      "license": "Original Lotus Studio artwork",
+      "use": "project",
+      "sha256": ""
+    },
+    {
+      "id": "cartoon",
+      "kind": "model",
+      "path": "builtin/cartoon",
+      "creator": "Lotus Studio",
+      "license": "Original Lotus Studio artwork",
+      "use": "project",
+      "sha256": ""
+    }
+  ],
+  "cast": [
+    {
+      "id": "dara",
+      "name": "ដារ៉ា",
+      "kind": "person",
+      "model": "cartoon",
+      "clothing": "teal"
+    },
+    {
+      "id": "sophea",
+      "name": "សុភា",
+      "kind": "person",
+      "model": "cartoon",
+      "clothing": "ochre"
+    }
+  ],
+  "profiles": [],
+  "overlays": [],
+  "music": null
+}

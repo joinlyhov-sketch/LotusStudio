@@ -1,0 +1,345 @@
+{
+  "version": 2,
+  "title": "ការសន្ទនានៅហាងកាហ្វេ",
+  "fps": 24,
+  "scenes": [
+    {
+      "id": "cafe-conversation",
+      "shots": [
+        {
+          "id": "dialogue-1",
+          "frames": 72,
+          "camera": "wide",
+          "text": "សួស្តី សុភា! ចាំយូរហើយឬនៅ?",
+          "design": {
+            "cast": [
+              "dara",
+              "sophea"
+            ],
+            "environment": "street-cafe",
+            "lighting": "morning",
+            "movement": "static",
+            "action": "talk",
+            "expression": "happy",
+            "speaker": "dara",
+            "props": [
+              "table"
+            ],
+            "focus": "group",
+            "staging": [
+              {
+                "id": "dara",
+                "x": -0.95,
+                "depth": -0.15,
+                "scale": 1,
+                "facing": 0,
+                "pose": "stand",
+                "action": "talk",
+                "expression": "happy"
+              },
+              {
+                "id": "sophea",
+                "x": 0.95,
+                "depth": -0.15,
+                "scale": 1,
+                "facing": 0,
+                "pose": "stand",
+                "action": "idle",
+                "expression": "neutral"
+              }
+            ]
+          },
+          "voice": null
+        },
+        {
+          "id": "dialogue-2",
+          "frames": 72,
+          "camera": "medium",
+          "text": "ទើបតែមកដល់ទេ។ មើលរូបនេះបន្តិច!",
+          "design": {
+            "cast": [
+              "dara",
+              "sophea"
+            ],
+            "environment": "street-cafe",
+            "lighting": "morning",
+            "movement": "push",
+            "action": "talk",
+            "expression": "neutral",
+            "speaker": "sophea",
+            "props": [
+              "table",
+              "phone"
+            ],
+            "focus": "group",
+            "staging": [
+              {
+                "id": "dara",
+                "x": -0.95,
+                "depth": -0.15,
+                "scale": 1,
+                "facing": 0,
+                "pose": "sit",
+                "action": "idle",
+                "expression": "neutral"
+              },
+              {
+                "id": "sophea",
+                "x": 0.95,
+                "depth": -0.15,
+                "scale": 1,
+                "facing": 0,
+                "pose": "sit",
+                "action": "talk",
+                "expression": "neutral"
+              }
+            ]
+          },
+          "voice": null
+        },
+        {
+          "id": "dialogue-3",
+          "frames": 72,
+          "camera": "close",
+          "text": "អូ! ហាងនេះកាលពីដប់ឆ្នាំមុន!",
+          "design": {
+            "cast": [
+              "dara",
+              "sophea"
+            ],
+            "environment": "street-cafe",
+            "lighting": "morning",
+            "movement": "static",
+            "action": "talk",
+            "expression": "happy",
+            "speaker": "dara",
+            "props": [
+              "table",
+              "phone"
+            ],
+            "focus": "speaker",
+            "staging": [
+              {
+                "id": "dara",
+                "x": -0.95,
+                "depth": -0.15,
+                "scale": 1,
+                "facing": 0,
+                "pose": "sit",
+                "action": "talk",
+                "expression": "happy"
+              },
+              {
+                "id": "sophea",
+                "x": 0.95,
+                "depth": -0.15,
+                "scale": 1,
+                "facing": 0,
+                "pose": "sit",
+                "action": "idle",
+                "expression": "neutral"
+              }
+            ]
+          },
+          "voice": null
+        },
+        {
+          "id": "dialogue-4",
+          "frames": 72,
+          "camera": "medium",
+          "text": "អ្នកនៅខាងក្រោយយើងជាអ្នកណា?",
+          "design": {
+            "cast": [
+              "dara",
+              "sophea"
+            ],
+            "environment": "street-cafe",
+            "lighting": "morning",
+            "movement": "push",
+            "action": "talk",
+            "expression": "surprised",
+            "speaker": "sophea",
+            "props": [
+              "table",
+              "phone"
+            ],
+            "focus": "group",
+            "staging": [
+              {
+                "id": "dara",
+                "x": -0.95,
+                "depth": -0.15,
+                "scale": 1,
+                "facing": 0,
+                "pose": "sit",
+                "action": "point",
+                "expression": "surprised"
+              },
+              {
+                "id": "sophea",
+                "x": 0.95,
+                "depth": -0.15,
+                "scale": 1,
+                "facing": 0,
+                "pose": "sit",
+                "action": "talk",
+                "expression": "surprised"
+              }
+            ]
+          },
+          "voice": null
+        },
+        {
+          "id": "dialogue-5",
+          "frames": 72,
+          "camera": "close",
+          "text": "នោះគឺលោកគ្រូរបស់យើង!",
+          "design": {
+            "cast": [
+              "dara",
+              "sophea"
+            ],
+            "environment": "street-cafe",
+            "lighting": "morning",
+            "movement": "static",
+            "action": "talk",
+            "expression": "happy",
+            "speaker": "dara",
+            "props": [
+              "table"
+            ],
+            "focus": "speaker",
+            "staging": [
+              {
+                "id": "dara",
+                "x": -0.95,
+                "depth": -0.15,
+                "scale": 1,
+                "facing": 0,
+                "pose": "sit",
+                "action": "talk",
+                "expression": "happy"
+              },
+              {
+                "id": "sophea",
+                "x": 0.95,
+                "depth": -0.15,
+                "scale": 1,
+                "facing": 0,
+                "pose": "sit",
+                "action": "idle",
+                "expression": "neutral"
+              }
+            ]
+          },
+          "voice": null
+        },
+        {
+          "id": "dialogue-6",
+          "frames": 72,
+          "camera": "wide",
+          "text": "តោះ អញ្ជើញគាត់មកផឹកកាហ្វេ!",
+          "design": {
+            "cast": [
+              "dara",
+              "sophea"
+            ],
+            "environment": "street-cafe",
+            "lighting": "morning",
+            "movement": "push",
+            "action": "talk",
+            "expression": "happy",
+            "speaker": "sophea",
+            "props": [
+              "table"
+            ],
+            "focus": "group",
+            "staging": [
+              {
+                "id": "dara",
+                "x": -0.95,
+                "depth": -0.15,
+                "scale": 1,
+                "facing": 0,
+                "pose": "sit",
+                "action": "wave",
+                "expression": "neutral"
+              },
+              {
+                "id": "sophea",
+                "x": 0.95,
+                "depth": -0.15,
+                "scale": 1,
+                "facing": 0,
+                "pose": "sit",
+                "action": "talk",
+                "expression": "happy"
+              }
+            ]
+          },
+          "voice": null
+        }
+      ]
+    }
+  ],
+  "assets": [
+    {
+      "id": "person",
+      "kind": "model",
+      "path": "builtin/person",
+      "creator": "Lotus Studio",
+      "license": "Original Lotus Studio artwork",
+      "use": "project",
+      "sha256": ""
+    },
+    {
+      "id": "animal",
+      "kind": "model",
+      "path": "builtin/animal",
+      "creator": "Lotus Studio",
+      "license": "Original Lotus Studio artwork",
+      "use": "project",
+      "sha256": ""
+    },
+    {
+      "id": "cartoon",
+      "kind": "model",
+      "path": "builtin/cartoon",
+      "creator": "Lotus Studio",
+      "license": "Original Lotus Studio artwork",
+      "use": "project",
+      "sha256": ""
+    }
+  ],
+  "cast": [
+    {
+      "id": "dara",
+      "name": "ដារ៉ា",
+      "kind": "person",
+      "model": "cartoon",
+      "clothing": "teal",
+      "appearance": {
+        "face": "oval",
+        "hair": "side",
+        "facialHair": "none",
+        "pattern": "dots"
+      }
+    },
+    {
+      "id": "sophea",
+      "name": "សុភា",
+      "kind": "person",
+      "model": "cartoon",
+      "clothing": "ochre",
+      "appearance": {
+        "face": "round",
+        "hair": "crop",
+        "facialHair": "moustache",
+        "pattern": "flowers"
+      }
+    }
+  ],
+  "profiles": [],
+  "overlays": [],
+  "music": null
+}

@@ -13,11 +13,15 @@ BUILTINS = [
     {"id": "animal", "kind": "model", "path": "builtin/animal",
      "creator": "Lotus Studio", "license": "Original Lotus Studio artwork", "use": "project", "sha256": ""},
 ]
+BUILTINS.append({"id": "cartoon", "kind": "model", "path": "builtin/cartoon",
+                 "creator": "Lotus Studio", "license": "Original Lotus Studio artwork", "use": "project", "sha256": ""})
 EXTENSIONS = {
     "model": ("obj",), "voice": ("wav",), "music": ("wav", "mp3", "ogg", "flac", "m4a"),
     "image": ("png",), "gif": ("gif",), "video": ("mp4",),
 }
 CLOTHING = ("teal", "ochre", "indigo", "plum")
+EXPRESSIONS = ("neutral", "happy", "surprised", "angry")
+ACTOR_ACTIONS = ("idle", "talk", "wave", "point", "walk")
 
 
 def migrate(data):
@@ -90,7 +94,24 @@ def validate_production(data, total):
                 f"Invalid asset file reference for {key}.")
     cast = catalog(data["cast"], "cast members", 40)
     for member in cast.values():
-        fields(member, "id name kind model clothing", "Cast member")
+        fields(member, "id name kind model clothing" +
+               "".join(" " + key for key in ("appearance", "portrait") if key in member), "Cast member")
+        if "portrait" in member:
+            portrait = member["portrait"]
+            fields(portrait, "skin hair shirt eyeSpacing creator permission", "Actor picture settings")
+            require(member["model"] == "cartoon" and member["kind"] == "person",
+                    "Use the cartoon person model for actor pictures.")
+            require(all(isinstance(portrait[key], str) and re.fullmatch(r"#[0-9a-fA-F]{6}", portrait[key])
+                        for key in ("skin", "hair", "shirt"))
+                    and integer(portrait["eyeSpacing"], 32, 49), "Choose valid cartoon colours and eye spacing.")
+            require(label(portrait["creator"]) and label(portrait["permission"]),
+                    "Record the actor picture creator and permission.")
+        if "appearance" in member:
+            look = member["appearance"]
+            fields(look, "face hair facialHair pattern", "Character appearance")
+            require(look["face"] in ("round", "oval") and look["hair"] in ("side", "crop", "bob", "bun")
+                    and look["facialHair"] in ("none", "moustache")
+                    and look["pattern"] in ("plain", "dots", "flowers"), "Choose a supported character appearance.")
         require(label(member["name"]) and member["kind"] in ("person", "animal")
                 and member["clothing"] in CLOTHING, "Choose a cast name, type and clothing.")
         reference(member["model"], assets, f"Missing model for {member['id']}.")
@@ -102,15 +123,35 @@ def validate_production(data, total):
     for scene in data["scenes"]:
         for shot in scene["shots"]:
             design = shot["design"]
-            fields(design, "cast environment lighting movement action", "Shot design")
+            require(isinstance(design, dict), "Choose a supported shot design.")
+            fields(design, "cast environment lighting movement action" +
+                   (" expression" if "expression" in design else "") +
+                   (" speaker" if "speaker" in design else "") +
+                   "".join(" " + field for field in ("staging", "props", "focus") if field in design), "Shot design")
+            require(design.get("expression", "neutral") in EXPRESSIONS, "Choose a supported expression.")
             require(isinstance(design["cast"], list) and len(design["cast"]) <= 12, "Use at most 12 cast per shot.")
+            require(design.get("speaker") is None or (isinstance(design["speaker"], str) and design["speaker"] in design["cast"]), "Choose a speaker present in this shot.")
             for key in design["cast"]:
                 reference(key, cast, f"Missing cast member for {shot['id']}.")
             require(len(set(design["cast"])) == len(design["cast"]), f"Duplicate cast member in {shot['id']}.")
-            require(design["environment"] in ("market", "courtyard")
+            require(design["environment"] in ("market", "courtyard", "street-cafe", "lantern-lake", "neon-market", "golden-village")
                     and design["lighting"] in ("morning", "dusk")
-                    and design["movement"] in ("static", "track")
-                    and design["action"] in ("idle", "walk", "turn"), "Choose a supported shot design.")
+                    and design["movement"] in ("static", "track", "push")
+                    and design["action"] in ("idle", "walk", "turn", "talk", "wave", "sit"), "Choose a supported shot design.")
+            require(design.get("focus", "group") in ("group", "speaker"), "Choose group or speaker framing.")
+            require(design.get("focus") != "speaker" or design["cast"], "Add a character for speaker framing.")
+            props = design.get("props", [])
+            require(isinstance(props, list) and len(props) <= 2 and all(isinstance(prop, str) and prop in ("table", "phone") for prop in props)
+                    and len(set(props)) == len(props), "Choose supported, distinct props.")
+            staging = catalog(design.get("staging", []), "actor directions", 12)
+            for actor in staging.values():
+                fields(actor, "id x depth scale pose action expression facing", "Actor direction")
+                require(actor["id"] in design["cast"], "Only direct a character present in this shot.")
+                require(number(actor["x"], -3, 3) and number(actor["depth"], -1, 2)
+                        and number(actor["scale"], .5, 1.5) and number(actor["facing"], -45, 45), "Keep actor placement within the stage.")
+                require(actor["pose"] in ("stand", "sit") and actor["action"] in ACTOR_ACTIONS
+                        and actor["expression"] in EXPRESSIONS, "Choose a supported actor performance.")
+                require(actor["pose"] != "sit" or actor["action"] != "walk", "Choose a standing pose to walk.")
             if shot["voice"] is not None:
                 voice = shot["voice"]
                 fields(voice, "asset profile", "Shot voice")

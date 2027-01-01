@@ -124,12 +124,12 @@ function createDocuments(pick, options = {}) {
   const request = options.request ?? ((body, signal) => callPython(body, signal, root, options.runtime));
   let storyJob;
 
-  async function draftStory(template, seconds) {
+  async function draftStory(template, seconds, script = '', brief = '') {
     if (storyJob) return failure('busy', 'A story draft is already running.');
     const controller = new AbortController();
     storyJob = controller;
     try {
-      const result = await request({ op: 'story', template, seconds }, controller.signal);
+      const result = await request({ op: 'story', template, seconds, ...(brief ? { script, brief } : script ? { script } : {}) }, controller.signal);
       if (controller.signal.aborted) return cancelled;
       return result.ok ? { ...result, name: 'Template draft' } : result;
     } finally {
@@ -199,6 +199,10 @@ function createDocuments(pick, options = {}) {
       const checked = await request({ op: 'validate', project });
       if (!checked.ok) return checked;
       return { ok: true, missing: library ? await missingAssets(project, library) : [] };
+    },
+    prepareShot: async (project, shot) => {
+      const result = await request({ op: 'isolateShot', project, shot });
+      return result.ok ? { ...result, name: 'Shot preview' } : result;
     },
     measureVoice: (project, shot) => request({ op: 'measureVoice', project, shot, library }),
     sample: () => openPath(path.join(root, 'examples', 'market.json')),

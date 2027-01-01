@@ -2,8 +2,9 @@ import { copyFile } from 'node:fs/promises';
 import { build } from 'esbuild';
 
 await build({
-  entryPoints: { editor: 'src/index.tsx' },
+  entryPoints: { editor: 'src/index.tsx', 'portrait-worker': 'src/portrait-worker.ts' },
   outdir: 'dist',
+  loader: { '.bin': 'binary' },
   bundle: true,
   minify: true,
   external: ['lotus://studio/NotoSansKhmer-Regular.ttf'],

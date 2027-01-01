@@ -27,14 +27,26 @@ function hintFor({ state, tools, settingsOpen, productionOpen, onTools, onProduc
   switch (state.step) {
     case 'project':
       return {
-        step: 1, title: 'Choose a story',
-        text: 'Open the market sample to follow along, or start a new story or open a project you already have.',
-        targets: ['market-sample', 'editor-open', 'home-tab'],
+        step: 1, title: 'Create a story',
+        text: 'Choose New story to make an editable Khmer story. You can also open the market sample or an existing project.',
+        targets: ['new-story', 'market-sample', 'home-tab'],
+      };
+    case 'story-prepare':
+      return {
+        step: 2, title: 'Prepare your story',
+        text: 'Pick a scene and optional story and video skills. Click Prepare offline sample to see the dialogue.',
+        targets: ['prepare-story', 'story-template'],
+      };
+    case 'story-review':
+      return {
+        step: 3, title: 'Review and apply',
+        text: 'Check the dialogue and duration. Apply the story or choose Apply and add actor pictures to open Cast.',
+        targets: ['apply-story'],
       };
     case 'editor':
       return {
-        step: 2, title: 'Review your story',
-        text: 'Edit a caption or duration in the Inspector and use Play to check it. Choose Save As to keep an editable copy.',
+        step: 4, title: 'Edit and save your story',
+        text: 'Select a shot in Scenes, edit its caption or Duration frames in Inspector, and use Play to preview. Choose Save As to keep the editable project.',
         targets: ['preview-play', 'continue-editing', 'editor-tab'],
         action: { label: 'Check render tools', run: onTools },
       };
@@ -42,7 +54,7 @@ function hintFor({ state, tools, settingsOpen, productionOpen, onTools, onProduc
       const missing = tools?.find(tool => tool.status !== 'ready');
       const ready = tools?.length === 4 && tools.every(tool => tool.status === 'ready');
       return {
-        step: 3, title: 'Check the render tools',
+        step: 5, title: 'Check the render tools',
         text: ready ? 'The render tools are ready. Continue to Production.'
           : missing ? 'For a missing tool, use Official download or Locate. Choose Check again after setup.'
           : 'Tool setup checks Python, Blender, FFmpeg, and FFprobe before you render a video.',
@@ -53,21 +65,21 @@ function hintFor({ state, tools, settingsOpen, productionOpen, onTools, onProduc
     }
     case 'production':
       return {
-        step: 4, title: 'Open the render workspace',
-        text: 'Choose Production, enable production if prompted, then open the Render tab.',
+        step: 6, title: 'Open the render workspace',
+        text: 'In Production, enable production if prompted. Use Cast to add an actor photo, then open Render.',
         targets: ['enable-production', 'render-tab', 'production', 'continue-editing'],
         action: productionOpen ? undefined : { label: 'Open Production', run: onProduction },
       };
     case 'render':
       return {
-        step: 5, title: 'Render your video',
-        text: 'Choose Draft for a quick preview or Final for 1080p. Select Render MP4 to start.',
+        step: 7, title: 'Render your video',
+        text: 'Try Preview selected shot first. Choose Landscape HD or Portrait HD, then Render MP4 for the whole story.',
         targets: ['render-mp4', 'render-tab', 'production', 'continue-editing'],
         action: productionOpen ? undefined : { label: 'Open Production', run: onProduction },
       };
     case 'progress':
       return {
-        step: 6,
+        step: 8,
         title: state.status === 'failed' ? 'Review the render error' :
           state.status === 'cancelled' ? 'Resume your render' : 'Wait for verification',
         text: state.status === 'failed' ? 'Use the message in Render to fix the issue, then resume or start a new render.'
@@ -78,14 +90,14 @@ function hintFor({ state, tools, settingsOpen, productionOpen, onTools, onProduc
       };
     case 'save':
       return {
-        step: 7, title: 'Preview and save the MP4',
+        step: 9, title: 'Preview and save the MP4',
         text: 'Play the verified video, then choose Save MP4 and pick a destination.',
         targets: ['save-mp4', 'render-tab', 'production', 'continue-editing'],
         action: productionOpen ? undefined : { label: 'Open Production', run: onProduction },
       };
     case 'complete':
       return {
-        step: 7, title: 'Your video is ready',
+        step: 9, title: 'Your video is ready',
         text: 'Saved ' + state.filename,
         targets: ['saved-video', 'home-tab'],
         action: { label: 'Done', run: onDismiss },
@@ -136,7 +148,10 @@ export function GuidePointer(props: GuideProps) {
         .find(element => element?.getClientRects().length) ?? null;
       if (targetRef.current !== target) {
         if (targetRef.current) resize?.unobserve(targetRef.current);
-        if (target) resize?.observe(target);
+        if (target) {
+          resize?.observe(target);
+          if (dialog && !dialog.matches('.story-dialog')) target.scrollIntoView?.({ block: 'nearest' });
+        }
         targetRef.current = target;
       }
       if (card.current) resize?.observe(card.current);
@@ -193,7 +208,7 @@ export function GuidePointer(props: GuideProps) {
         left: placement.left, top: placement.top, '--guide-caret': placement.caret + 'px',
       } as CSSProperties}>
       <div className="first-video-copy" aria-live="polite">
-        <p className="first-video-step">{props.state.step === 'complete' ? 'First video' : `First video · ${hint.step} of 7`}</p>
+        <p className="first-video-step">{props.state.step === 'complete' ? 'First video' : `First video · ${hint.step} of 9`}</p>
         <h2>{hint.title}</h2>
         <p>{hint.text}</p>
       </div>

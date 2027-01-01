@@ -4,7 +4,7 @@ const { constants, createReadStream, promises: fs } = require('node:fs');
 const path = require('node:path');
 
 const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
-const presets = new Set(['draft', 'final']);
+const presets = new Set(['draft', 'final', 'hd', 'portrait-hd', 'portrait-draft', 'portrait', 'portrait-letterbox']);
 const fail = (code, message) => ({ ok: false, code, message });
 const cancelled = { ok: false, code: 'cancelled' };
 
@@ -115,7 +115,7 @@ function createJobs({ root, library, chooseExport, validate, runtime }) {
   const isRunning = job => ['running', 'pending'].includes(job.status);
 
   return {
-    async startRender(project, preset) {
+    async startRender(project, preset, preview) {
       if (active) return fail('busy', 'Pause or finish the current render.');
       if (!presets.has(preset)) return fail('invalid_request', 'Choose Draft or Final.');
       const validated = await validate(project);
@@ -127,7 +127,8 @@ function createJobs({ root, library, chooseExport, validate, runtime }) {
       try {
         await fs.mkdir(folder, { recursive: true, mode: 0o700 });
         await writeJson(path.join(folder, 'project.json'), project);
-        await writeJson(path.join(folder, 'settings.json'), { preset, created: Date.now() });
+        if (preview) await writeJson(path.join(folder, 'preview.json'), preview);
+        await writeJson(path.join(folder, 'settings.json'), { preset, title: project.title, created: Date.now() });
         return await launch(id, folder, preset);
       } catch {
         active = '';

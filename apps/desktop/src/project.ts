@@ -10,20 +10,47 @@ export interface Asset {
   sha256: string;
 }
 
+export interface Portrait {
+  skin: string;
+  hair: string;
+  shirt: string;
+  eyeSpacing: number;
+  creator: string;
+  permission: string;
+}
+
 export interface Member {
   id: string;
   name: string;
   kind: 'person' | 'animal';
   model: string;
   clothing: 'teal' | 'ochre' | 'indigo' | 'plum';
+  portrait?: Portrait;
+  appearance?: { face: 'round' | 'oval'; hair: 'side' | 'crop' | 'bob' | 'bun'; facialHair: 'none' | 'moustache'; pattern: 'plain' | 'dots' | 'flowers' };
+}
+
+export interface ActorDirection {
+  id: string;
+  x: number;
+  depth: number;
+  scale: number;
+  facing: number;
+  pose: 'stand' | 'sit';
+  action: 'idle' | 'talk' | 'wave' | 'point' | 'walk';
+  expression: 'neutral' | 'happy' | 'surprised' | 'angry';
 }
 
 export interface Design {
   cast: string[];
-  environment: 'market' | 'courtyard';
+  environment: 'market' | 'courtyard' | 'street-cafe' | 'lantern-lake' | 'neon-market' | 'golden-village';
+  staging?: ActorDirection[];
+  props?: ('table' | 'phone')[];
+  focus?: 'group' | 'speaker';
   lighting: 'morning' | 'dusk';
-  movement: 'static' | 'track';
-  action: 'idle' | 'walk' | 'turn';
+  movement: 'static' | 'track' | 'push';
+  action: 'idle' | 'walk' | 'turn' | 'talk' | 'wave' | 'sit';
+  expression?: 'neutral' | 'happy' | 'surprised' | 'angry';
+  speaker?: string | null;
 }
 
 export interface Voice {
@@ -55,7 +82,12 @@ export interface ProductionSettings {
   music: { asset: string; volume: number } | null;
 }
 
-export type RenderPreset = 'draft' | 'final';
+export const renderChoices = [
+  ['draft', 'Draft · 480×270'], ['hd', 'Landscape HD · 1280×720'], ['final', 'Final · 1920×1080'],
+  ['portrait-draft', 'Portrait draft · 270×480'], ['portrait-hd', 'Portrait HD · 720×1280'],
+  ['portrait', 'Portrait · 1080×1920'], ['portrait-letterbox', 'Centered scene · 720×1280'],
+] as const;
+export type RenderPreset = typeof renderChoices[number][0];
 
 export interface RenderJob {
   id: string;
@@ -67,6 +99,7 @@ export interface RenderJob {
   message?: string;
   audio?: boolean;
   preset: RenderPreset;
+  title?: string;
 }
 
 export interface Shot<Frames = number> {
@@ -101,7 +134,7 @@ export interface Timing {
 export type Result<T> = ({ ok: true } & T) |
   { ok: false; code: string; message?: string; shotId?: string; field?: 'text' | 'frames' };
 
-export type OpenProject = Timing & { project: Project; name: string };
+export type OpenProject = Timing & { cues?: Record<string, string>; project: Project; name: string };
 
 export type SetupTool = 'python' | 'blender' | 'ffmpeg' | 'ffprobe';
 
@@ -117,13 +150,15 @@ export interface Desktop {
   locateTool(tool: SetupTool): Promise<Result<object>>;
   openToolDownload(tool: SetupTool): Promise<Result<object>>;
   importStory(source: string): Promise<Result<OpenProject>>;
-  draftStory(template: string, seconds: number): Promise<Result<OpenProject>>;
+  draftStory(template: string, seconds: number, script?: string, brief?: string): Promise<Result<OpenProject>>;
   cancelStory(): Promise<Result<object>>;
   migrate(project: Project<number | string>): Promise<Result<OpenProject>>;
   assetAvailability(project: Project<number | string>): Promise<Result<{ missing: string[] }>>;
   importAsset(details: { kind: AssetKind; creator: string; license: string; fps: number }):
     Promise<Result<{ asset: Asset; requiredFrames: number | null }>>;
   measureVoice(project: Project<number | string>, shot: string): Promise<Result<{ requiredFrames: number }>>;
+  previewShot(project: Project<number | string>, shot: string, preset: 'draft' | 'portrait-draft' | 'portrait-letterbox'):
+    Promise<Result<{ id: string }>>;
   startRender(project: Project<number | string>, preset: RenderPreset): Promise<Result<{ id: string }>>;
   latestRender(): Promise<Result<{ job: RenderJob | null }>>;
   renderStatus(id: string): Promise<Result<{ job: RenderJob }>>;

@@ -173,6 +173,7 @@ export function App({ desktop }: { desktop?: Desktop }) {
     finishEdit();
     setPlaying(false);
     setStoryOpen(true);
+    notifyGuide({ type: 'story-opened' });
   }
 
   function openSettings(section: SettingsSection) {
@@ -422,9 +423,14 @@ export function App({ desktop }: { desktop?: Desktop }) {
       defaultRenderPreset={preferences.renderPreset} onGuideEvent={notifyGuide}
       onClose={() => setProductionOpen(false)} />}
     {storyOpen && desktop && <StoryPanel desktop={desktop} current={draft} dirty={dirty}
-      onClose={() => setStoryOpen(false)} onApply={opened => {
+      onPrepared={ready => notifyGuide({ type: ready ? 'story-prepared' : 'story-opened' })}
+      onClose={() => { setStoryOpen(false); notifyGuide({ type: 'story-closed' }); }} onApply={(opened, actors) => {
         install(opened, true);
         setStoryOpen(false);
+        if (actors) {
+          setProductionOpen(true);
+          notifyGuide({ type: 'production-opened' });
+        }
         setNotice(undefined);
       }} />}
     <dialog ref={discard} aria-labelledby="discard-title">

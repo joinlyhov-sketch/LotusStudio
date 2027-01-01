@@ -1,4 +1,4 @@
-import type { RenderPreset } from './project';
+import { renderChoices, type RenderPreset } from './project';
 
 export const zoomChoices = [0.5, 0.75, 1, 1.25, 1.5, 2, 3] as const;
 export const subtitleSizes = ['small', 'standard', 'large'] as const;
@@ -18,7 +18,7 @@ export function readPreferences(): Preferences {
     return {
       zoom: zoomChoices.find(value => value === saved?.zoom) ?? defaultPreferences.zoom,
       subtitleSize: subtitleSizes.find(value => value === saved?.subtitleSize) ?? defaultPreferences.subtitleSize,
-      renderPreset: saved?.renderPreset === 'final' ? 'final' : defaultPreferences.renderPreset,
+      renderPreset: renderChoices.find(([value]) => value === saved?.renderPreset)?.[0] ?? defaultPreferences.renderPreset,
     };
   } catch {
     return defaultPreferences;

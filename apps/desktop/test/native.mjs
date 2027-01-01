@@ -184,7 +184,7 @@ try {
   await page.getByRole('button', { name: 'Story…' }).click();
   const story = page.getByRole('dialog', { name: 'Story workspace' });
   await story.getByLabel('Story', { exact: true }).selectOption('lost-basket');
-  await story.getByLabel('Duration in seconds').fill('9');
+  await story.getByRole('spinbutton', { name: 'Duration in seconds' }).fill('9');
   await story.getByRole('button', { name: 'Prepare offline sample' }).click();
   await story.getByRole('button', { name: 'Apply reviewed story' }).waitFor();
   await story.getByLabel('Paste or edit a project below.').fill('{');
@@ -256,6 +256,7 @@ try {
     short.scenes = short.scenes.slice(0, 1);
     for (const shot of short.scenes[0].shots) shot.frames = 12;
     await page.getByRole('button', { name: 'Story…' }).click();
+    await story.getByText('Import or edit project JSON', { exact: true }).click();
     await story.getByLabel('Paste or edit a project below.').fill(JSON.stringify(short));
     await story.getByRole('button', { name: 'Review JSON' }).click();
     await story.getByRole('button', { name: 'Apply reviewed story' }).click();

@@ -9,6 +9,7 @@ const origin = 'lotus://studio';
 const entry = origin + '/index.html';
 const assets = {
   '/index.html': 'text/html; charset=utf-8',
+  '/portrait-worker.js': 'text/javascript; charset=utf-8',
   '/editor.js': 'text/javascript; charset=utf-8',
   '/editor.css': 'text/css; charset=utf-8',
 };
@@ -20,7 +21,7 @@ const extensions = {
   model: ['obj'], voice: ['wav'], music: ['wav', 'mp3', 'ogg', 'flac', 'm4a'],
   image: ['png'], gif: ['gif'], video: ['mp4'],
 };
-const csp = "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; media-src 'self'; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+const csp = "default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; media-src 'self'; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 const invalid = { ok: false, code: 'invalid_request', message: 'Invalid editor request.' };
 const busy = { ok: false, code: 'busy', message: 'A request is already running. Try again.' };
 
@@ -92,8 +93,9 @@ app.whenReady().then(() => {
       const font = await readFile(path.join(root, 'assets', 'fonts', 'NotoSansKhmer-Regular.ttf')).catch(() => null);
       return font ? new Response(font, { headers: { 'Content-Type': 'font/ttf' } }) : new Response(null, { status: 404 });
     }
-    if (url.pathname === '/market-preview.webp') {
-      const image = await readFile(path.join(root, 'assets', 'samples', 'market-preview.webp')).catch(() => null);
+    if (['/golden-village-preview.webp', '/market-preview.webp', '/lantern-lake-preview.webp', '/neon-market-preview.webp',
+         '/cafe-conversation-preview.webp'].includes(url.pathname)) {
+      const image = await readFile(path.join(root, 'assets', 'samples', url.pathname.slice(1))).catch(() => null);
       return image ? new Response(image, { headers: { 'Content-Type': 'image/webp' } }) : new Response(null, { status: 404 });
     }
     const media = /^\/media\/([0-9a-f]{64}\.(wav|mp3|ogg|flac|m4a|png|gif|mp4))$/.exec(url.pathname);
@@ -148,12 +150,18 @@ app.whenReady().then(() => {
     saveAs: [documents.saveAs, object],
     exportSrt: [documents.exportSrt, object],
     importStory: [documents.importStory, string],
-    draftStory: [documents.draftStory, string, integer],
+    draftStory: [documents.draftStory, string, integer, string, string],
     cancelStory: [documents.cancelStory],
     migrate: [documents.migrate, object],
     assetAvailability: [documents.assetAvailability, object],
     importAsset: [importAsset, object],
     measureVoice: [documents.measureVoice, object, string],
+    previewShot: [async (project, shot, preset) => {
+      if (!['draft', 'portrait-draft', 'portrait-letterbox'].includes(preset)) return invalid;
+      const prepared = await documents.prepareShot(project, shot);
+      if (!prepared.ok) return prepared;
+      return jobs.startRender(prepared.project, preset, prepared.preview);
+    }, object, string, string],
     startRender: [jobs.startRender, object, string],
     latestRender: [jobs.latestRender],
     renderStatus: [jobs.renderStatus, string],

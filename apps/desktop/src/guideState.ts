@@ -1,6 +1,6 @@
 import type { RenderJob } from './project';
 
-type StartStep = 'project' | 'editor' | 'tools' | 'production' | 'render';
+type StartStep = 'project' | 'story-prepare' | 'story-review' | 'editor' | 'tools' | 'production' | 'render';
 
 export type GuideState =
   { step: StartStep } |
@@ -10,7 +10,7 @@ export type GuideState =
 
 export type GuideEvent =
   { type: 'start'; hasProject: boolean } |
-  { type: 'project-opened' | 'tools-opened' | 'production-opened' | 'render-opened' | 'dismiss' } |
+  { type: 'story-opened' | 'story-prepared' | 'story-closed' | 'project-opened' | 'tools-opened' | 'production-opened' | 'render-opened' | 'dismiss' } |
   { type: 'render-started'; id: string } |
   { type: 'render-updated'; job: RenderJob } |
   { type: 'video-saved'; id: string; filename: string };
@@ -38,6 +38,12 @@ export function guideReducer(guide: GuideState, event: GuideEvent): GuideState {
   if (!guide || guide.step === 'complete') return guide;
 
   switch (event.type) {
+    case 'story-opened':
+      return { step: 'story-prepare' };
+    case 'story-prepared':
+      return guide.step === 'story-prepare' ? { step: 'story-review' } : guide;
+    case 'story-closed':
+      return guide.step === 'story-prepare' || guide.step === 'story-review' ? { step: 'project' } : guide;
     case 'project-opened':
       return { step: 'editor' };
     case 'tools-opened':

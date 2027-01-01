@@ -11,7 +11,12 @@ const localBlender = process.env.LOTUS_GUIDE_BLENDER;
 const app = await electron.launch({
   executablePath: process.env.LOTUS_ELECTRON || bundledElectron,
   args: [...(process.env.LOTUS_PACKAGED ? [] : [process.cwd()]), '--user-data-dir=' + path.join(directory, 'profile')],
-  env: localBlender ? { ...process.env, LOTUS_BLENDER: path.join(directory, 'missing Blender') } : process.env,
+  // Discovery falls back to PATH if the configured Blender is missing.
+  env: localBlender ? {
+    ...process.env,
+    LOTUS_BLENDER: path.join(directory, 'missing Blender'),
+    PATH: process.env.PATH.split(path.delimiter).filter(dir => dir !== path.dirname(localBlender)).join(path.delimiter),
+  } : process.env,
   chromiumSandbox: true,
   timeout: 15000,
 });
@@ -23,32 +28,50 @@ try {
   const guideTitle = title => guide.getByRole('heading', { name: title, exact: true }).waitFor();
   const guideButton = name => guide.getByRole('button', { name, exact: true });
 
-  await guideTitle('Choose a story');
+  await guideTitle('Create a story');
   await guideButton('Skip guide').click();
   await page.reload();
   const replay = page.getByRole('button', { name: 'First video guide', exact: true });
   await replay.waitFor();
   assert.equal(await guide.count(), 0);
   await replay.click();
-  await guideTitle('Choose a story');
+  await guideTitle('Create a story');
 
-  const sample = page.getByRole('button', { name: 'Open market sample', exact: true });
+  const sample = page.getByRole('button', { name: 'New story…', exact: true });
   await page.waitForFunction(() => {
-    const target = document.querySelector('[data-guide="market-sample"]')?.getBoundingClientRect();
+    const target = document.querySelector('[data-guide="new-story"]')?.getBoundingClientRect();
     const outline = document.querySelector('.first-video-outline')?.getBoundingClientRect();
     return target && outline && Math.abs(outline.left + 4 - target.left) <= 1 &&
       Math.abs(outline.top + 4 - target.top) <= 1;
   });
   if (process.env.LOTUS_GUIDE_SCREENSHOT) await page.screenshot({ path: process.env.LOTUS_GUIDE_SCREENSHOT });
   await sample.click();
-  await guideTitle('Review your story');
+  await guideTitle('Prepare your story');
+  const story = page.getByRole('dialog', { name: 'Story workspace' });
+  if (process.env.LOTUS_GUIDE_CUSTOM_SCRIPT) {
+    const script = story.getByLabel('Dialogue script (optional, one caption per line)');
+    await script.fill('<invalid>');
+    await story.getByRole('button', { name: 'Prepare offline sample' }).click();
+    await story.getByRole('alert').waitFor();
+    assert.equal(await story.getByRole('button', { name: 'Apply reviewed story' }).count(), 0);
+    await script.fill('សួស្តី!\nតើអ្នកសុខសប្បាយទេ?\nខ្ញុំសុខសប្បាយ។\nតោះយើងទៅផ្សារ។\nយើងទិញផ្លែឈើ។\nអរគុណ!');
+  }
+  await story.getByRole('button', { name: 'Prepare offline sample' }).click();
+  await guideTitle('Review and apply');
+  await story.getByRole('button', { name: 'Apply reviewed story' }).click();
+  await guideTitle('Edit and save your story');
 
   const scenes = page.getByRole('navigation', { name: 'Scenes' });
-  for (const name of ['Arrival', 'Stall', 'Return']) {
+  for (let index = 1; index <= 6; index++) {
+    const name = (process.env.LOTUS_GUIDE_CUSTOM_SCRIPT ? 'Line ' : 'Dialogue ') + index;
     await scenes.getByRole('button', { name: new RegExp('^' + name) }).click();
-    await page.getByLabel('Duration frames').fill('4');
+    await page.getByLabel('Duration frames').fill('2');
   }
   await page.waitForFunction(() => document.querySelector('[aria-label="Total duration"]')?.textContent === '0.50 s');
+
+  if (process.env.LOTUS_GUIDE_STORY_ONLY) {
+    console.log('First video guide passed from Home through preparing, reviewing and editing a story.');
+  } else {
 
   await app.evaluate(({ dialog }, { output, localBlender }) => {
     let firstSave = true;
@@ -73,7 +96,8 @@ try {
   await guideButton('Continue to Production').click();
   await guideTitle('Open the render workspace');
   const production = page.getByRole('dialog', { name: 'Production', exact: true });
-  await production.getByRole('button', { name: 'Enable production', exact: true }).click();
+  const enable = production.getByRole('button', { name: 'Enable production', exact: true });
+  if (await enable.count()) await enable.click();
   await production.getByRole('button', { name: 'Render', exact: true }).click();
   await guideTitle('Render your video');
   await production.getByLabel('Quality').selectOption('draft');
@@ -98,6 +122,7 @@ try {
   await page.getByRole('button', { name: 'Home', exact: true }).click();
   await replay.waitFor();
   console.log('First video guide passed from Home to a verified, saved MP4.');
+  }
 } finally {
   await app.evaluate(({ dialog }) => { dialog.showMessageBoxSync = () => 1; }).catch(() => {});
   await app.close();

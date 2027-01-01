@@ -1,5 +1,7 @@
 # Lotus Studio
 
+Try [a Khmer cartoon](docs/CARTOON_VIDEO.md) in **Home → New story…**. Pick Golden village, choose story and video skills, then review the shots and choose **Apply and add actor pictures**. The bundled [local face detector](assets/models/blazeface/NOTICE.md) helps turn a portrait into editable cartoon settings for Blender. No online account is required.
+
 Lotus Studio is a local desktop editor for Khmer stories. Edit and review story JSON, work on a frame timeline, add cast and WAV narration, and render branded video through Blender and FFmpeg. Save project copies, UTF-8 SRT, verified MP4 and the finished audio mix.
 
 ## Run the app
